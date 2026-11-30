@@ -92,6 +92,11 @@ export const quotationSchema = z.object({
   message: z.string().max(1000).optional().or(z.literal("")),
 });
 
+export const serviceAreaSchema = z.object({
+  countyId: z.string().min(1),
+  townId: z.string().optional(),
+});
+
 export const professionalProfileSchema = z.object({
   bio: z.string().max(2000).optional().or(z.literal("")),
   county: z.string().min(2),
@@ -101,6 +106,71 @@ export const professionalProfileSchema = z.object({
   serviceRadiusKm: z.number().min(1).max(200).optional(),
   categoryIds: z.array(z.string()).min(1, "Select at least one category"),
   specializationIds: z.array(z.string()).optional(),
+  experienceYears: z.number().int().min(0).max(80).optional(),
+  availabilityType: z.enum(["CASUAL", "HOURLY", "DAILY", "PER_JOB", "CONTRACT"]).optional(),
+  serviceAreas: z.array(serviceAreaSchema).max(20).optional(),
+});
+
+export const professionSuggestionSchema = z.object({
+  type: z.enum(["PROFESSION", "SKILL"]),
+  name: z.string().min(2, "Enter a name").max(150),
+  subcategoryId: z.string().optional(),
+  professionId: z.string().optional(),
+  note: z.string().max(500).optional().or(z.literal("")),
+});
+
+export const suggestionReviewSchema = z.object({
+  status: z.enum(["APPROVED", "REJECTED"]),
+  reviewNote: z.string().max(500).optional().or(z.literal("")),
+});
+
+export const mainCategorySchema = z.object({
+  code: z.string().min(1).max(5),
+  name: z.string().min(2).max(150),
+  icon: z.string().max(50).optional().or(z.literal("")),
+  sortOrder: z.number().int().optional(),
+});
+
+export const subcategorySchema = z.object({
+  mainCategoryId: z.string().min(1),
+  name: z.string().min(2).max(150),
+  sortOrder: z.number().int().optional(),
+});
+
+export const professionSchema = z.object({
+  name: z.string().min(2).max(150),
+  subcategoryId: z.string().min(1),
+  requiresVerification: z.boolean().optional(),
+});
+
+export const skillSchema = z.object({
+  name: z.string().min(2).max(150),
+  categoryId: z.string().min(1),
+});
+
+export const countySchema = z.object({
+  name: z.string().min(2).max(100),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+});
+
+export const townSchema = z.object({
+  countyId: z.string().min(1),
+  name: z.string().min(2).max(100),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+});
+
+export const neighbourhoodSchema = z.object({
+  townId: z.string().min(1),
+  name: z.string().min(2).max(100),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+});
+
+export const searchSynonymSchema = z.object({
+  phrase: z.string().min(2).max(100),
+  professionNames: z.array(z.string()).min(1, "List at least one profession this phrase should match"),
 });
 
 export const hiringRequestSchema = z.object({

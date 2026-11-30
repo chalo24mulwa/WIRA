@@ -2,11 +2,26 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LocateFixed, Trash2 } from "lucide-react";
+import { LocateFixed, Lightbulb, Trash2 } from "lucide-react";
 import { KENYAN_COUNTIES } from "@/lib/constants";
 import { FileUploader } from "@/components/FileUploader";
 
-type Category = { id: string; name: string; specializations: { id: string; name: string }[] };
+type Skill = { id: string; name: string };
+type Profession = { id: string; name: string; specializations: Skill[] };
+type Subcategory = { id: string; name: string; professions: Profession[] };
+type MainCategory = { id: string; name: string; subcategories: Subcategory[] };
+
+type Town = { id: string; name: string };
+type County = { id: string; name: string; towns: Town[] };
+
+const AVAILABILITY_OPTIONS = [
+  { value: "", label: "Not specified" },
+  { value: "CASUAL", label: "Casual" },
+  { value: "HOURLY", label: "Hourly" },
+  { value: "DAILY", label: "Daily" },
+  { value: "PER_JOB", label: "Per job" },
+  { value: "CONTRACT", label: "Contract" },
+];
 
 type Profile = {
   id: string;
@@ -17,17 +32,36 @@ type Profile = {
   longitude: number | null;
   serviceRadiusKm: number;
   isOnline: boolean;
+  experienceYears: number | null;
+  availabilityType: string | null;
   categories: { category: { id: string; name: string } }[];
   specializations: { specialization: { id: string; name: string; categoryId: string } }[];
   credentials: { id: string; title: string; fileUrl: string }[];
   portfolioPhotos: { id: string; url: string; caption: string | null }[];
+  serviceAreas: { id: string; countyId: string; townId: string | null }[];
 };
 
+function findAncestors(mainCategories: MainCategory[], categoryIds: string[]) {
+  const mainIds = new Set<string>();
+  const subIds = new Set<string>();
+  for (const main of mainCategories) {
+    for (const sub of main.subcategories) {
+      if (sub.professions.some((p) => categoryIds.includes(p.id))) {
+        mainIds.add(main.id);
+        subIds.add(sub.id);
+      }
+    }
+  }
+  return { mainIds, subIds };
+}
+
 export function ProfessionalProfileForm({
-  categories,
+  mainCategories,
+  counties,
   profile,
 }: {
-  categories: Category[];
+  mainCategories: MainCategory[];
+  counties: County[];
   profile: Profile;
 }) {
   const router = useRouter();
@@ -37,12 +71,27 @@ export function ProfessionalProfileForm({
   const [latitude, setLatitude] = useState<number | null>(profile.latitude);
   const [longitude, setLongitude] = useState<number | null>(profile.longitude);
   const [serviceRadiusKm, setServiceRadiusKm] = useState(profile.serviceRadiusKm);
+  const [experienceYears, setExperienceYears] = useState(
+    profile.experienceYears != null ? String(profile.experienceYears) : ""
+  );
+  const [availabilityType, setAvailabilityType] = useState(profile.availabilityType ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(
     profile.categories.map((c) => c.category.id)
   );
   const [specializationIds, setSpecializationIds] = useState<string[]>(
     profile.specializations.map((s) => s.specialization.id)
   );
+  const initialAncestors = useMemo(
+    () => findAncestors(mainCategories, categoryIds),
+    [mainCategories, categoryIds]
+  );
+  const [selectedMainIds, setSelectedMainIds] = useState<Set<string>>(initialAncestors.mainIds);
+  const [selectedSubIds, setSelectedSubIds] = useState<Set<string>>(initialAncestors.subIds);
+  const [serviceAreas, setServiceAreas] = useState(
+    profile.serviceAreas.map((a) => ({ countyId: a.countyId, townId: a.townId ?? "" }))
+  );
+  const [areaCountyId, setAreaCountyId] = useState("");
+  const [areaTownId, setAreaTownId] = useState("");
   const [isOnline, setIsOnline] = useState(profile.isOnline);
   const [credentials, setCredentials] = useState(profile.credentials);
   const [photos, setPhotos] = useState(profile.portfolioPhotos.map((p) => p.url));
@@ -53,24 +102,81 @@ export function ProfessionalProfileForm({
   const [error, setError] = useState("");
   const [locating, setLocating] = useState(false);
 
-  const availableSpecializations = useMemo(
+  const [showSuggestion, setShowSuggestion] = useState(false);
+  const [suggestType, setSuggestType] = useState<"PROFESSION" | "SKILL">("SKILL");
+  const [suggestSubcategoryId, setSuggestSubcategoryId] = useState("");
+  const [suggestProfessionId, setSuggestProfessionId] = useState("");
+  const [suggestName, setSuggestName] = useState("");
+  const [suggestNote, setSuggestNote] = useState("");
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestMessage, setSuggestMessage] = useState("");
+
+  const allProfessions = useMemo(
     () =>
-      categories
-        .filter((c) => categoryIds.includes(c.id))
-        .flatMap((c) => c.specializations),
-    [categories, categoryIds]
+      mainCategories.flatMap((main) =>
+        main.subcategories.flatMap((sub) =>
+          sub.professions.map((p) => ({ ...p, subName: sub.name, mainName: main.name }))
+        )
+      ),
+    [mainCategories]
+  );
+  const allSubcategories = useMemo(
+    () =>
+      mainCategories.flatMap((main) =>
+        main.subcategories.map((sub) => ({ id: sub.id, name: sub.name, mainName: main.name }))
+      ),
+    [mainCategories]
   );
 
+  const visibleSubcategories = useMemo(
+    () =>
+      mainCategories
+        .filter((m) => selectedMainIds.has(m.id))
+        .flatMap((m) => m.subcategories),
+    [mainCategories, selectedMainIds]
+  );
+  const visibleProfessions = useMemo(
+    () =>
+      mainCategories
+        .flatMap((m) => m.subcategories)
+        .filter((s) => selectedSubIds.has(s.id))
+        .flatMap((s) => s.professions),
+    [mainCategories, selectedSubIds]
+  );
+  const availableSpecializations = useMemo(
+    () => allProfessions.filter((p) => categoryIds.includes(p.id)).flatMap((p) => p.specializations),
+    [allProfessions, categoryIds]
+  );
+  const areaTowns = useMemo(
+    () => counties.find((c) => c.id === areaCountyId)?.towns ?? [],
+    [counties, areaCountyId]
+  );
+
+  function toggleSet(set: Set<string>, setter: (s: Set<string>) => void, id: string) {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setter(next);
+  }
+
   function toggleCategory(id: string) {
-    setCategoryIds((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
-    );
+    setCategoryIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
   }
 
   function toggleSpecialization(id: string) {
-    setSpecializationIds((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    );
+    setSpecializationIds((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
+  }
+
+  function addServiceArea() {
+    if (!areaCountyId) return;
+    if (serviceAreas.some((a) => a.countyId === areaCountyId && a.townId === (areaTownId || ""))) return;
+    setServiceAreas((prev) => [...prev, { countyId: areaCountyId, townId: areaTownId }]);
+    setAreaCountyId("");
+    setAreaTownId("");
+  }
+
+  function removeServiceArea(index: number) {
+    setServiceAreas((prev) => prev.filter((_, i) => i !== index));
   }
 
   function handleLocate() {
@@ -102,7 +208,7 @@ export function ProfessionalProfileForm({
     setError("");
     setMessage("");
     if (categoryIds.length === 0) {
-      setError("Select at least one service category.");
+      setError("Select at least one profession.");
       return;
     }
     setSaving(true);
@@ -119,6 +225,9 @@ export function ProfessionalProfileForm({
           serviceRadiusKm,
           categoryIds,
           specializationIds,
+          experienceYears: experienceYears ? Number(experienceYears) : undefined,
+          availabilityType: availabilityType || undefined,
+          serviceAreas: serviceAreas.map((a) => ({ countyId: a.countyId, townId: a.townId || undefined })),
         }),
       });
       const data = await res.json();
@@ -129,6 +238,34 @@ export function ProfessionalProfileForm({
       setError(err instanceof Error ? err.message : "Could not save profile.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function submitSuggestion(e: React.FormEvent) {
+    e.preventDefault();
+    setSuggestMessage("");
+    setSuggesting(true);
+    try {
+      const res = await fetch("/api/professions/suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: suggestType,
+          name: suggestName,
+          subcategoryId: suggestType === "PROFESSION" ? suggestSubcategoryId : undefined,
+          professionId: suggestType === "SKILL" ? suggestProfessionId : undefined,
+          note: suggestNote,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not submit suggestion.");
+      setSuggestMessage("Thanks — your suggestion has been sent for admin review.");
+      setSuggestName("");
+      setSuggestNote("");
+    } catch (err) {
+      setSuggestMessage(err instanceof Error ? err.message : "Could not submit suggestion.");
+    } finally {
+      setSuggesting(false);
     }
   }
 
@@ -231,6 +368,35 @@ export function ProfessionalProfileForm({
           </div>
         </div>
 
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium text-navy">Years of experience</label>
+            <input
+              type="number"
+              min={0}
+              max={80}
+              value={experienceYears}
+              onChange={(e) => setExperienceYears(e.target.value)}
+              className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
+              placeholder="e.g. 5"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-navy">Availability</label>
+            <select
+              value={availabilityType}
+              onChange={(e) => setAvailabilityType(e.target.value)}
+              className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
+            >
+              {AVAILABILITY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <div>
           <label className="mb-1 block text-sm font-medium text-navy">
             Service radius: {serviceRadiusKm} km
@@ -261,47 +427,250 @@ export function ProfessionalProfileForm({
           </button>
         </div>
 
-        <div>
-          <label className="mb-2 block text-sm font-medium text-navy">Service categories</label>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button
-                type="button"
-                key={c.id}
-                onClick={() => toggleCategory(c.id)}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                  categoryIds.includes(c.id)
-                    ? "border-orange bg-orange/10 text-orange"
-                    : "border-black/10 text-navy/70 hover:border-navy/30"
-                }`}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {availableSpecializations.length > 0 && (
+        <div className="space-y-4 rounded-xl border border-black/5 bg-navy/[0.02] p-4">
           <div>
-            <label className="mb-2 block text-sm font-medium text-navy">Specializations</label>
+            <label className="mb-2 block text-sm font-medium text-navy">
+              1. Main category{" "}
+              <span className="font-normal text-navy/50">— select one or more</span>
+            </label>
             <div className="flex flex-wrap gap-2">
-              {availableSpecializations.map((s) => (
+              {mainCategories.map((m) => (
                 <button
                   type="button"
-                  key={s.id}
-                  onClick={() => toggleSpecialization(s.id)}
+                  key={m.id}
+                  onClick={() => toggleSet(selectedMainIds, setSelectedMainIds, m.id)}
                   className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                    specializationIds.includes(s.id)
+                    selectedMainIds.has(m.id)
                       ? "border-orange bg-orange/10 text-orange"
                       : "border-black/10 text-navy/70 hover:border-navy/30"
                   }`}
                 >
-                  {s.name}
+                  {m.name}
                 </button>
               ))}
             </div>
           </div>
-        )}
+
+          {visibleSubcategories.length > 0 && (
+            <div>
+              <label className="mb-2 block text-sm font-medium text-navy">2. Subcategory</label>
+              <div className="flex flex-wrap gap-2">
+                {visibleSubcategories.map((s) => (
+                  <button
+                    type="button"
+                    key={s.id}
+                    onClick={() => toggleSet(selectedSubIds, setSelectedSubIds, s.id)}
+                    className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      selectedSubIds.has(s.id)
+                        ? "border-orange bg-orange/10 text-orange"
+                        : "border-black/10 text-navy/70 hover:border-navy/30"
+                    }`}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {visibleProfessions.length > 0 && (
+            <div>
+              <label className="mb-2 block text-sm font-medium text-navy">
+                3. Profession <span className="font-normal text-navy/50">— this is what customers see</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {visibleProfessions.map((p) => (
+                  <button
+                    type="button"
+                    key={p.id}
+                    onClick={() => toggleCategory(p.id)}
+                    className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      categoryIds.includes(p.id)
+                        ? "border-orange bg-orange/10 text-orange"
+                        : "border-black/10 text-navy/70 hover:border-navy/30"
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {availableSpecializations.length > 0 && (
+            <div>
+              <label className="mb-2 block text-sm font-medium text-navy">4. Skills & specializations</label>
+              <div className="flex flex-wrap gap-2">
+                {availableSpecializations.map((s) => (
+                  <button
+                    type="button"
+                    key={s.id}
+                    onClick={() => toggleSpecialization(s.id)}
+                    className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      specializationIds.includes(s.id)
+                        ? "border-orange bg-orange/10 text-orange"
+                        : "border-black/10 text-navy/70 hover:border-navy/30"
+                    }`}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowSuggestion((v) => !v)}
+            className="flex items-center gap-1.5 text-sm font-semibold text-orange hover:underline"
+          >
+            <Lightbulb size={14} />
+            Can&apos;t find your profession or skill? Suggest it
+          </button>
+
+          {showSuggestion && (
+            <div className="space-y-3 rounded-lg border border-orange/20 bg-orange/[0.04] p-4">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSuggestType("SKILL")}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                    suggestType === "SKILL" ? "border-orange bg-orange/10 text-orange" : "border-black/10 text-navy/60"
+                  }`}
+                >
+                  New skill
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSuggestType("PROFESSION")}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                    suggestType === "PROFESSION" ? "border-orange bg-orange/10 text-orange" : "border-black/10 text-navy/60"
+                  }`}
+                >
+                  New profession
+                </button>
+              </div>
+
+              {suggestType === "SKILL" ? (
+                <select
+                  required
+                  value={suggestProfessionId}
+                  onChange={(e) => setSuggestProfessionId(e.target.value)}
+                  className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
+                >
+                  <option value="">Select the profession this skill belongs under…</option>
+                  {allProfessions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.mainName} / {p.subName} / {p.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  required
+                  value={suggestSubcategoryId}
+                  onChange={(e) => setSuggestSubcategoryId(e.target.value)}
+                  className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
+                >
+                  <option value="">Select the subcategory this profession belongs under…</option>
+                  {allSubcategories.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.mainName} / {s.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <input
+                required
+                value={suggestName}
+                onChange={(e) => setSuggestName(e.target.value)}
+                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
+                placeholder={suggestType === "SKILL" ? "e.g. Borehole pump servicing" : "e.g. Solar water heater installer"}
+              />
+              <textarea
+                value={suggestNote}
+                onChange={(e) => setSuggestNote(e.target.value)}
+                rows={2}
+                className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
+                placeholder="Optional note for the admin reviewing this"
+              />
+              <button
+                type="button"
+                onClick={submitSuggestion}
+                disabled={suggesting || !suggestName}
+                className="rounded-lg border border-navy/15 px-4 py-2 text-sm font-semibold text-navy hover:bg-navy/5 disabled:opacity-60"
+              >
+                {suggesting ? "Submitting…" : "Submit for review"}
+              </button>
+              {suggestMessage && <p className="text-xs text-navy/70">{suggestMessage}</p>}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-navy">
+            Additional areas you serve{" "}
+            <span className="font-normal text-navy/50">— beyond your main county/town</span>
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {serviceAreas.map((area, index) => {
+              const countyName = counties.find((c) => c.id === area.countyId)?.name ?? "";
+              const townName = counties
+                .find((c) => c.id === area.countyId)
+                ?.towns.find((t) => t.id === area.townId)?.name;
+              return (
+                <span
+                  key={`${area.countyId}-${area.townId}`}
+                  className="flex items-center gap-1.5 rounded-full border border-black/10 bg-navy/[0.03] px-3 py-1.5 text-sm text-navy/70"
+                >
+                  {townName ? `${townName}, ${countyName}` : countyName}
+                  <button type="button" onClick={() => removeServiceArea(index)} className="text-navy/40 hover:text-red-600">
+                    <Trash2 size={12} />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <select
+              value={areaCountyId}
+              onChange={(e) => {
+                setAreaCountyId(e.target.value);
+                setAreaTownId("");
+              }}
+              className="rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
+            >
+              <option value="">Select county…</option>
+              {counties.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={areaTownId}
+              onChange={(e) => setAreaTownId(e.target.value)}
+              disabled={!areaCountyId}
+              className="rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange disabled:opacity-50"
+            >
+              <option value="">Any town (whole county)</option>
+              {areaTowns.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={addServiceArea}
+              disabled={!areaCountyId}
+              className="rounded-lg border border-navy/15 px-3 py-2 text-xs font-semibold text-navy hover:bg-navy/5 disabled:opacity-50"
+            >
+              Add area
+            </button>
+          </div>
+        </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
         {message && <p className="text-sm text-green-600">{message}</p>}

@@ -1,7 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { LayoutDashboard, Megaphone, Settings, ShieldCheck, Users, Wallet } from "lucide-react";
+import {
+  LayoutDashboard,
+  Lightbulb,
+  ListTree,
+  Megaphone,
+  MapPin,
+  Settings,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 
 const ADMIN_LINKS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -10,6 +20,10 @@ const ADMIN_LINKS = [
   { href: "/admin/wallets", label: "Wallets", icon: Wallet },
   { href: "/admin/affiliates", label: "Affiliates", icon: Megaphone },
   { href: "/admin/campaigns", label: "Campaigns", icon: Megaphone },
+  { href: "/admin/categories", label: "Categories & Professions", icon: ListTree },
+  { href: "/admin/locations", label: "Counties & Towns", icon: MapPin },
+  { href: "/admin/suggestions", label: "Suggestions", icon: Lightbulb },
+  { href: "/admin/synonyms", label: "Search Synonyms", icon: Lightbulb },
   { href: "/admin/settings", label: "Pricing Settings", icon: Settings },
 ];
 

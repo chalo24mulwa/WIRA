@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAgency, handleApiError, ApiError } from "@/lib/require-session";
 import { professionalProfileSchema } from "@/lib/validators";
+import { replaceProfessionalTaxonomy } from "@/lib/professional-taxonomy";
 
 async function loadOwnedWorker(id: string, agencyUserId: string) {
   const worker = await prisma.professionalProfile.findUnique({
@@ -46,20 +47,11 @@ export async function PUT(
     if (!parsed.success) {
       throw new ApiError(parsed.error.issues[0]?.message ?? "Invalid input");
     }
-    const { categoryIds, specializationIds, ...rest } = parsed.data;
+    const { categoryIds, specializationIds, serviceAreas, ...rest } = parsed.data;
 
     await prisma.$transaction(async (tx) => {
       await tx.professionalProfile.update({ where: { id }, data: rest });
-      await tx.professionalCategory.deleteMany({ where: { professionalId: id } });
-      await tx.professionalCategory.createMany({
-        data: categoryIds.map((categoryId) => ({ professionalId: id, categoryId })),
-      });
-      await tx.professionalSpecialization.deleteMany({ where: { professionalId: id } });
-      if (specializationIds?.length) {
-        await tx.professionalSpecialization.createMany({
-          data: specializationIds.map((specializationId) => ({ professionalId: id, specializationId })),
-        });
-      }
+      await replaceProfessionalTaxonomy(tx, id, { categoryIds, specializationIds, serviceAreas });
     });
 
     const updated = await loadOwnedWorker(id, session.userId);

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, handleApiError, ApiError } from "@/lib/require-session";
 import { professionalProfileSchema } from "@/lib/validators";
+import { replaceProfessionalTaxonomy } from "@/lib/professional-taxonomy";
 
 async function getOwnProfile(userId: string) {
   const profile = await prisma.professionalProfile.findUnique({
@@ -11,6 +12,7 @@ async function getOwnProfile(userId: string) {
       specializations: { include: { specialization: true } },
       credentials: { orderBy: { createdAt: "desc" } },
       portfolioPhotos: { orderBy: { createdAt: "desc" } },
+      serviceAreas: { include: { county: true, town: true } },
     },
   });
   if (!profile) throw new ApiError("Professional profile not found.", 404);
@@ -35,7 +37,7 @@ export async function PUT(request: Request) {
     if (!parsed.success) {
       throw new ApiError(parsed.error.issues[0]?.message ?? "Invalid input");
     }
-    const { categoryIds, specializationIds, ...rest } = parsed.data;
+    const { categoryIds, specializationIds, serviceAreas, ...rest } = parsed.data;
 
     const profile = await getOwnProfile(session.userId);
 
@@ -45,20 +47,7 @@ export async function PUT(request: Request) {
         data: rest,
       });
 
-      await tx.professionalCategory.deleteMany({ where: { professionalId: profile.id } });
-      await tx.professionalCategory.createMany({
-        data: categoryIds.map((categoryId) => ({ professionalId: profile.id, categoryId })),
-      });
-
-      await tx.professionalSpecialization.deleteMany({ where: { professionalId: profile.id } });
-      if (specializationIds?.length) {
-        await tx.professionalSpecialization.createMany({
-          data: specializationIds.map((specializationId) => ({
-            professionalId: profile.id,
-            specializationId,
-          })),
-        });
-      }
+      await replaceProfessionalTaxonomy(tx, profile.id, { categoryIds, specializationIds, serviceAreas });
     });
 
     const updated = await getOwnProfile(session.userId);

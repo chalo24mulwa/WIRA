@@ -173,6 +173,24 @@ export async function getPopularCountiesWithTowns(limit = 8) {
   });
 }
 
+/** The full 4-level tree, used by the professional registration picker. */
+export async function getFullTaxonomyTree() {
+  return prisma.mainCategory.findMany({
+    orderBy: { sortOrder: "asc" },
+    include: {
+      subcategories: {
+        orderBy: { sortOrder: "asc" },
+        include: {
+          professions: {
+            orderBy: { name: "asc" },
+            include: { specializations: { orderBy: { name: "asc" } } },
+          },
+        },
+      },
+    },
+  });
+}
+
 export async function getRecentlyJoinedVerifiedProfessionals(limit = 6) {
   return prisma.professionalProfile.findMany({
     where: { verified: true },

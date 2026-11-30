@@ -131,6 +131,17 @@ enum AvailabilityType {
   CONTRACT
 }
 
+enum SuggestionType {
+  PROFESSION
+  SKILL
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
   id                     String      @id @default(cuid())
   name                   String
@@ -153,20 +164,22 @@ model User {
 
   professional            ProfessionalProfile?
   serviceRequests         ServiceRequest[]
-  reviewsGiven            Review[]              @relation("ReviewsGiven")
+  reviewsGiven            Review[]               @relation("ReviewsGiven")
   notifications           Notification[]
   companyProfile          CompanyProfile?
   wallet                  WalletAccount?
   hiringRequestsSent      HiringRequest[]
   contactUnlocks          ContactUnlock[]
   savedProfessionals      SavedProfessional[]
-  agencyWorkers           ProfessionalProfile[] @relation("AgencyWorkers")
-  conversationsAsEmployer Conversation[]        @relation("ConversationEmployer")
+  agencyWorkers           ProfessionalProfile[]  @relation("AgencyWorkers")
+  conversationsAsEmployer Conversation[]         @relation("ConversationEmployer")
   messagesSent            Message[]
   verificationTokens      VerificationToken[]
   affiliate               Affiliate?
+  suggestionsSubmitted    ProfessionSuggestion[] @relation("SuggestionSubmitter")
+  suggestionsReviewed     ProfessionSuggestion[] @relation("SuggestionReviewer")
   referredAs              Referral?
-  adminAuditLogs          AdminAuditLog[]       @relation("AuditLogAdmin")
+  adminAuditLogs          AdminAuditLog[]        @relation("AuditLogAdmin")
 }
 
 model VerificationToken {
@@ -353,6 +366,7 @@ model ServiceCategory {
   professionals   ProfessionalCategory[]
   serviceRequests ServiceRequest[]
   synonymTargets  SearchSynonymTarget[]
+  suggestions     ProfessionSuggestion[]
 
   @@index([subcategoryId])
 }
@@ -380,6 +394,7 @@ model Subcategory {
   createdAt      DateTime     @default(now())
 
   professions ServiceCategory[]
+  suggestions ProfessionSuggestion[]
 
   @@unique([mainCategoryId, slug])
   @@index([mainCategoryId])
@@ -395,7 +410,8 @@ model County {
   towns                Town[]
   professionalProfiles ProfessionalProfile[]
   serviceRequests      ServiceRequest[]
-  hiringRequests       HiringRequest[]       @relation("HiringWorkCounty")
+  hiringRequests       HiringRequest[]           @relation("HiringWorkCounty")
+  serviceAreas         ProfessionalServiceArea[]
 }
 
 model Town {
@@ -410,7 +426,8 @@ model Town {
   neighbourhoods       Neighbourhood[]
   professionalProfiles ProfessionalProfile[]
   serviceRequests      ServiceRequest[]
-  hiringRequests       HiringRequest[]       @relation("HiringWorkTown")
+  hiringRequests       HiringRequest[]           @relation("HiringWorkTown")
+  serviceAreas         ProfessionalServiceArea[]
 
   @@unique([countyId, slug])
   @@index([countyId])
@@ -481,9 +498,44 @@ model ProfessionalProfile {
   contactUnlocks    ContactUnlock[]
   savedBy           SavedProfessional[]
   conversations     Conversation[]
+  serviceAreas      ProfessionalServiceArea[]
 
   @@index([countyId])
   @@index([townId])
+}
+
+model ProfessionalServiceArea {
+  id             String              @id @default(cuid())
+  professionalId String
+  professional   ProfessionalProfile @relation(fields: [professionalId], references: [id])
+  countyId       String
+  county         County              @relation(fields: [countyId], references: [id])
+  townId         String?
+  town           Town?               @relation(fields: [townId], references: [id])
+  createdAt      DateTime            @default(now())
+
+  @@unique([professionalId, countyId, townId])
+}
+
+model ProfessionSuggestion {
+  id            String           @id @default(cuid())
+  submittedById String
+  submittedBy   User             @relation("SuggestionSubmitter", fields: [submittedById], references: [id])
+  type          SuggestionType
+  name          String
+  subcategoryId String?
+  subcategory   Subcategory?     @relation(fields: [subcategoryId], references: [id])
+  professionId  String?
+  profession    ServiceCategory? @relation(fields: [professionId], references: [id])
+  note          String?
+  status        SuggestionStatus @default(PENDING)
+  reviewedById  String?
+  reviewedBy    User?            @relation("SuggestionReviewer", fields: [reviewedById], references: [id])
+  reviewNote    String?
+  createdAt     DateTime         @default(now())
+  reviewedAt    DateTime?
+
+  @@index([status])
 }
 
 model ProfessionalCategory {
