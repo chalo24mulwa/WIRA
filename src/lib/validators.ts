@@ -197,6 +197,10 @@ export const agencyWorkerCreateSchema = z.object({
   town: z.string().optional().or(z.literal("")),
   bio: z.string().max(2000).optional().or(z.literal("")),
   categoryIds: z.array(z.string()).min(1, "Select at least one category"),
+  specializationIds: z.array(z.string()).optional(),
+  experienceYears: z.number().int().min(0).max(80).optional(),
+  availabilityType: z.enum(["CASUAL", "HOURLY", "DAILY", "PER_JOB", "CONTRACT"]).optional(),
+  serviceAreas: z.array(serviceAreaSchema).max(20).optional(),
 });
 
 export const affiliateApplySchema = z.object({

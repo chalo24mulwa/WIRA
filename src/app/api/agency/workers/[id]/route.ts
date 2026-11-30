@@ -11,6 +11,7 @@ async function loadOwnedWorker(id: string, agencyUserId: string) {
       user: { select: { name: true, email: true, phone: true } },
       categories: { include: { category: true } },
       specializations: { include: { specialization: true } },
+      serviceAreas: true,
     },
   });
   if (!worker || worker.agencyOwnerId !== agencyUserId) {

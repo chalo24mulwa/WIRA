@@ -32,7 +32,8 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       throw new ApiError(parsed.error.issues[0]?.message ?? "Invalid input");
     }
-    const { name, email, phone, county, town, bio, categoryIds } = parsed.data;
+    const { name, email, phone, county, town, bio, categoryIds, specializationIds, experienceYears, availabilityType, serviceAreas } =
+      parsed.data;
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -83,7 +84,18 @@ export async function POST(request: Request) {
         bio: bio || null,
         county,
         town: town || null,
+        experienceYears: experienceYears ?? null,
+        availabilityType: availabilityType ?? null,
         categories: { create: categoryIds.map((categoryId) => ({ categoryId })) },
+        specializations: {
+          create: (specializationIds ?? []).map((specializationId) => ({ specializationId })),
+        },
+        serviceAreas: {
+          create: (serviceAreas ?? []).map((area) => ({
+            countyId: area.countyId,
+            townId: area.townId || null,
+          })),
+        },
       },
     });
 
