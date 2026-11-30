@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import { getTownBySlug } from "@/lib/directory";
 import { searchProfessionalsPaginated } from "@/lib/search-professionals";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
@@ -67,6 +67,20 @@ export default async function TownPage({
       <p className="mt-1 text-navy/60">
         {total} professional{total === 1 ? "" : "s"} in {town.name}, {county.name}
       </p>
+
+      {town.neighbourhoods.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {town.neighbourhoods.map((n) => (
+            <span
+              key={n.id}
+              className="flex items-center gap-1 rounded-full bg-navy/5 px-3 py-1 text-xs font-medium text-navy/60"
+            >
+              <MapPin size={11} className="text-orange" />
+              {n.name}
+            </span>
+          ))}
+        </div>
+      )}
 
       {professionals.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed border-black/15 bg-white p-10 text-center text-navy/60">

@@ -139,9 +139,10 @@ async function seedDirectoryTaxonomy() {
   );
 }
 
-/** Structured Kenyan county/town hierarchy. */
+/** Structured Kenyan county/town/neighbourhood hierarchy. */
 async function seedLocations() {
   let townCount = 0;
+  let neighbourhoodCount = 0;
   for (const county of KENYA_LOCATIONS) {
     const countyRow = await prisma.county.upsert({
       where: { slug: slugify(county.name) },
@@ -151,15 +152,27 @@ async function seedLocations() {
 
     for (const town of county.towns) {
       const townSlug = slugify(town.name);
-      await prisma.town.upsert({
+      const townRow = await prisma.town.upsert({
         where: { countyId_slug: { countyId: countyRow.id, slug: townSlug } },
         update: { name: town.name },
         create: { countyId: countyRow.id, name: town.name, slug: townSlug },
       });
       townCount += 1;
+
+      for (const neighbourhood of town.neighbourhoods ?? []) {
+        const neighbourhoodSlug = slugify(neighbourhood.name);
+        await prisma.neighbourhood.upsert({
+          where: { townId_slug: { townId: townRow.id, slug: neighbourhoodSlug } },
+          update: { name: neighbourhood.name },
+          create: { townId: townRow.id, name: neighbourhood.name, slug: neighbourhoodSlug },
+        });
+        neighbourhoodCount += 1;
+      }
     }
   }
-  console.log(`Seeded ${KENYA_LOCATIONS.length} counties and ${townCount} towns.`);
+  console.log(
+    `Seeded ${KENYA_LOCATIONS.length} counties, ${townCount} towns, and ${neighbourhoodCount} neighbourhoods.`,
+  );
 }
 
 /**
