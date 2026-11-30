@@ -1,21 +1,40 @@
 import Link from "next/link";
-import { ShieldCheck, Users, Zap } from "lucide-react";
+import { ArrowRight, ShieldCheck, Users, Zap } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import {
+  getMainCategories,
+  getPopularProfessionsSample,
+  getCasualLabourSpotlight,
+  getPopularCountiesWithTowns,
+  getRecentlyJoinedVerifiedProfessionals,
+} from "@/lib/directory";
 import { HomeSearchBar } from "@/components/HomeSearchBar";
-import { CategoryExplorer } from "@/components/CategoryExplorer";
-import { LocationCard } from "@/components/LocationCard";
+import { DirectoryExplorer } from "@/components/DirectoryExplorer";
 import { HowItWorks } from "@/components/HowItWorks";
+import { PopularProfessions } from "@/components/home/PopularProfessions";
+import { CasualLabourSpotlight } from "@/components/home/CasualLabourSpotlight";
+import { BrowseByLocation } from "@/components/home/BrowseByLocation";
+import { RecentlyJoined } from "@/components/home/RecentlyJoined";
 
 export default async function HomePage() {
-  const categories = await prisma.serviceCategory.findMany({
-    orderBy: { name: "asc" },
-    include: { specializations: { orderBy: { name: "asc" } } },
-  });
-
-  const popularSkills = categories
-    .flatMap((c) => c.specializations.slice(0, 2))
-    .slice(0, 14);
+  const [
+    categories,
+    mainCategories,
+    popularProfessions,
+    casualLabour,
+    popularCounties,
+    recentlyJoined,
+  ] = await Promise.all([
+    prisma.serviceCategory.findMany({
+      orderBy: { name: "asc" },
+      include: { specializations: { orderBy: { name: "asc" } } },
+    }),
+    getMainCategories(),
+    getPopularProfessionsSample(12),
+    getCasualLabourSpotlight(8),
+    getPopularCountiesWithTowns(8),
+    getRecentlyJoinedVerifiedProfessionals(6),
+  ]);
 
   return (
     <div>
@@ -92,41 +111,45 @@ export default async function HomePage() {
               Popular Service Categories
             </h2>
             <p className="mt-1 text-navy/60">
-              Browse the services our professionals specialize in.
+              Browse the full directory — no account needed.
             </p>
           </div>
           <Link
-            href="/search"
-            className="hidden text-sm font-semibold text-orange hover:underline sm:block"
+            href="/services"
+            className="hidden items-center gap-1 text-sm font-semibold text-orange hover:underline sm:flex"
           >
-            View all →
+            Explore All Services
+            <ArrowRight size={14} />
           </Link>
         </div>
-        <CategoryExplorer categories={categories} />
+        <DirectoryExplorer mainCategories={mainCategories} />
+        <Link
+          href="/services"
+          className="mt-6 flex items-center justify-center gap-1 text-sm font-semibold text-orange hover:underline sm:hidden"
+        >
+          Explore All Services
+          <ArrowRight size={14} />
+        </Link>
       </section>
 
-      {/* Popular skills */}
+      {/* Popular professions */}
       <section className="bg-navy/[0.03] py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold text-navy sm:text-3xl">
-            Popular Skills & Specializations
-          </h2>
+          <h2 className="text-2xl font-bold text-navy sm:text-3xl">Popular Professions</h2>
           <p className="mt-1 text-navy/60">
-            Find professionals with these in-demand skills.
+            A sample of professions across our categories — browse by profession for the full list.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            {popularSkills.map((skill) => (
-              <Link
-                key={skill.id}
-                href={`/search?specializationId=${skill.id}`}
-                className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm font-medium text-navy hover:border-orange hover:text-orange transition-colors"
-              >
-                {skill.name}
-              </Link>
-            ))}
-          </div>
+          <PopularProfessions items={popularProfessions} />
         </div>
       </section>
+
+      {/* Casual labour spotlight */}
+      {casualLabour && (
+        <CasualLabourSpotlight
+          mainCategory={casualLabour.mainCategory}
+          professions={casualLabour.professions}
+        />
+      )}
 
       {/* Locations */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -134,14 +157,30 @@ export default async function HomePage() {
           Browse Professionals By Location
         </h2>
         <p className="mt-1 text-navy/60">
-          Find professionals wherever you are in Kenya.
+          Find professionals wherever you are in Kenya — by county or town.
         </p>
-        <div className="mt-6 flex flex-wrap gap-2.5">
-          {KENYAN_COUNTIES.map((county) => (
-            <LocationCard key={county} county={county} />
-          ))}
-        </div>
+        <BrowseByLocation counties={popularCounties} />
+        <Link
+          href="/locations"
+          className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-orange hover:underline"
+        >
+          View all counties
+          <ArrowRight size={14} />
+        </Link>
       </section>
+
+      {/* Recently joined verified professionals */}
+      {recentlyJoined.length > 0 && (
+        <section className="bg-navy/[0.03] py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <h2 className="text-2xl font-bold text-navy sm:text-3xl">
+              Recently Joined Verified Professionals
+            </h2>
+            <p className="mt-1 text-navy/60">Newly verified professionals ready to work.</p>
+            <RecentlyJoined professionals={recentlyJoined} />
+          </div>
+        </section>
+      )}
 
       <HowItWorks />
 

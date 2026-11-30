@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { searchProfessionals } from "@/lib/search-professionals";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
 import { SearchFilters } from "@/components/SearchFilters";
+import { parseAvailabilityType } from "@/lib/availability";
 
 export const metadata: Metadata = {
   title: "Find Professionals",
@@ -22,6 +23,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const q = get("q");
   const lat = get("lat");
   const lng = get("lng");
+  const verified = get("verified");
+  const minRating = get("minRating");
+  const minExperienceYears = get("minExperienceYears");
+  const availabilityType = get("availabilityType");
 
   const [categories, professionals] = await Promise.all([
     prisma.serviceCategory.findMany({
@@ -35,6 +40,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       q,
       lat: lat ? parseFloat(lat) : undefined,
       lng: lng ? parseFloat(lng) : undefined,
+      verified: verified === "true",
+      minRating: minRating ? parseFloat(minRating) : undefined,
+      minExperienceYears: minExperienceYears ? parseInt(minExperienceYears, 10) : undefined,
+      availabilityType: parseAvailabilityType(availabilityType),
     }),
   ]);
 
@@ -52,7 +61,16 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             name: c.name,
             specializations: c.specializations,
           }))}
-          initial={{ categoryId, county, q, specializationId }}
+          initial={{
+            categoryId,
+            county,
+            q,
+            specializationId,
+            verified,
+            minRating,
+            minExperienceYears,
+            availabilityType,
+          }}
         />
       </div>
 

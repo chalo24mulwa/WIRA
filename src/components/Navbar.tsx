@@ -16,14 +16,17 @@ export async function Navbar() {
         </div>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-navy/80 md:flex">
+          <Link href="/services" className="hover:text-orange transition-colors">
+            Explore Services
+          </Link>
           <Link href="/search" className="hover:text-orange transition-colors">
             Find a Professional
           </Link>
+          <Link href="/locations" className="hover:text-orange transition-colors">
+            Browse by Location
+          </Link>
           <Link href="/#how-it-works" className="hover:text-orange transition-colors">
             How It Works
-          </Link>
-          <Link href="/#categories" className="hover:text-orange transition-colors">
-            Services
           </Link>
         </nav>
 

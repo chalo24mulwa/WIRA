@@ -1,22 +1,61 @@
 import { prisma } from "@/lib/prisma";
 import { distanceKm } from "@/lib/geo";
-import type { Prisma } from "@prisma/client";
+import type { AvailabilityType, Prisma } from "@prisma/client";
 import type { ProfessionalCardData } from "@/components/ProfessionalCard";
 
 export type ProfessionalSearchParams = {
   categoryId?: string;
   specializationId?: string;
   county?: string;
+  countyId?: string;
+  townId?: string;
   q?: string;
   lat?: number;
   lng?: number;
   ids?: string[];
+  verified?: boolean;
+  minRating?: number;
+  minExperienceYears?: number;
+  availabilityType?: AvailabilityType;
+  maxDistanceKm?: number;
 };
+
+/**
+ * Resolves a free-text query against the admin-editable SearchSynonym table
+ * (e.g. "fundi wa maji" -> plumbers). Returns null when there's no match, in
+ * which case callers fall back to the plain bio/name text search unchanged.
+ */
+async function resolveSearchSynonym(q: string): Promise<Prisma.ProfessionalProfileWhereInput | null> {
+  const synonym = await prisma.searchSynonym.findFirst({
+    where: { phrase: { equals: q.trim(), mode: "insensitive" }, isActive: true },
+    include: { targets: true },
+  });
+  if (!synonym || synonym.targets.length === 0) return null;
+
+  const professionIds = synonym.targets.map((t) => t.professionId).filter((id): id is string => !!id);
+  const mainCategoryIds = synonym.targets.map((t) => t.mainCategoryId).filter((id): id is string => !!id);
+  const skillIds = synonym.targets.map((t) => t.skillId).filter((id): id is string => !!id);
+
+  const or: Prisma.ProfessionalProfileWhereInput[] = [];
+  if (professionIds.length > 0) {
+    or.push({ categories: { some: { categoryId: { in: professionIds } } } });
+  }
+  if (mainCategoryIds.length > 0) {
+    or.push({
+      categories: { some: { category: { subcategory: { mainCategoryId: { in: mainCategoryIds } } } } },
+    });
+  }
+  if (skillIds.length > 0) {
+    or.push({ specializations: { some: { specializationId: { in: skillIds } } } });
+  }
+  return or.length > 0 ? { OR: or } : null;
+}
 
 export async function searchProfessionals(
   params: ProfessionalSearchParams
 ): Promise<ProfessionalCardData[]> {
   const where: Prisma.ProfessionalProfileWhereInput = {};
+  const andConditions: Prisma.ProfessionalProfileWhereInput[] = [];
 
   if (params.ids) where.id = { in: params.ids };
   if (params.categoryId) where.categories = { some: { categoryId: params.categoryId } };
@@ -24,12 +63,25 @@ export async function searchProfessionals(
     where.specializations = { some: { specializationId: params.specializationId } };
   }
   if (params.county) where.county = { equals: params.county };
+  if (params.countyId) where.countyId = params.countyId;
+  if (params.townId) where.townId = params.townId;
+  if (params.verified) where.verified = true;
+  if (params.minRating != null) where.ratingAvg = { gte: params.minRating };
+  if (params.minExperienceYears != null) where.experienceYears = { gte: params.minExperienceYears };
+  if (params.availabilityType) where.availabilityType = params.availabilityType;
+
   if (params.q) {
-    where.OR = [
-      { bio: { contains: params.q } },
-      { user: { name: { contains: params.q } } },
-    ];
+    const synonymFilter = await resolveSearchSynonym(params.q);
+    const textFilter: Prisma.ProfessionalProfileWhereInput = {
+      OR: [
+        { bio: { contains: params.q } },
+        { user: { name: { contains: params.q } } },
+      ],
+    };
+    andConditions.push(synonymFilter ? { OR: [textFilter, synonymFilter] } : textFilter);
   }
+
+  if (andConditions.length > 0) where.AND = andConditions;
 
   const profiles = await prisma.professionalProfile.findMany({
     where,
@@ -57,8 +109,14 @@ export async function searchProfessionals(
       ratingCount: p.ratingCount,
       categories: p.categories.map((c) => c.category.name),
       distanceKm: dist,
+      experienceYears: p.experienceYears,
+      availabilityType: p.availabilityType,
     };
   });
+
+  if (params.maxDistanceKm != null) {
+    results = results.filter((r) => r.distanceKm != null && r.distanceKm <= params.maxDistanceKm!);
+  }
 
   if (params.lat != null && params.lng != null) {
     results = results.sort((a, b) => {

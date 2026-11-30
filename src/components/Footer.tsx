@@ -5,7 +5,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 export function Footer() {
   return (
     <footer className="bg-navy-dark text-white/80">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-14 sm:px-6 md:grid-cols-5 lg:px-8">
         <div className="space-y-3">
           <Logo dark />
           <p className="text-sm text-white/60">
@@ -23,6 +23,15 @@ export function Footer() {
               <MapPin size={15} className="text-gold" /> Nairobi, Kenya
             </p>
           </div>
+        </div>
+
+        <div>
+          <h4 className="mb-3 text-sm font-semibold text-white">Browse</h4>
+          <ul className="space-y-2 text-sm text-white/60">
+            <li><Link href="/services" className="hover:text-gold transition-colors">Explore Services</Link></li>
+            <li><Link href="/locations" className="hover:text-gold transition-colors">Browse by Location</Link></li>
+            <li><Link href="/search" className="hover:text-gold transition-colors">Find a Professional</Link></li>
+          </ul>
         </div>
 
         <div>

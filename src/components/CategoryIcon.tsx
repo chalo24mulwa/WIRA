@@ -12,6 +12,18 @@ import {
   Wrench,
   Zap,
   Briefcase,
+  HardHat,
+  Droplets,
+  GraduationCap,
+  HeartPulse,
+  UtensilsCrossed,
+  Wheat,
+  Shield,
+  PartyPopper,
+  Scissors,
+  Building2,
+  Users,
+  Settings,
   type LucideProps,
 } from "lucide-react";
 
@@ -28,6 +40,19 @@ const ICONS: Record<string, React.ComponentType<LucideProps>> = {
   Refrigerator,
   Truck,
   Monitor,
+  Briefcase,
+  HardHat,
+  Droplets,
+  GraduationCap,
+  HeartPulse,
+  UtensilsCrossed,
+  Wheat,
+  Shield,
+  PartyPopper,
+  Scissors,
+  Building2,
+  Users,
+  Settings,
 };
 
 export function CategoryIcon({

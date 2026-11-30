@@ -5,9 +5,10 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 
 const LINKS = [
+  { href: "/services", label: "Explore Services" },
   { href: "/search", label: "Find a Professional" },
+  { href: "/locations", label: "Browse by Location" },
   { href: "/#how-it-works", label: "How It Works" },
-  { href: "/#categories", label: "Services" },
 ];
 
 export function MobileNav() {

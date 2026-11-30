@@ -14,7 +14,21 @@ export type ProfessionalCardData = {
   ratingCount: number;
   categories: string[];
   distanceKm?: number | null;
+  experienceYears?: number | null;
+  availabilityType?: string | null;
 };
+
+const AVAILABILITY_LABELS: Record<string, string> = {
+  CASUAL: "Casual work",
+  HOURLY: "Hourly",
+  DAILY: "Daily",
+  PER_JOB: "Per job",
+  CONTRACT: "Contract",
+};
+
+function formatAvailability(type: string): string {
+  return AVAILABILITY_LABELS[type] ?? type;
+}
 
 export function ProfessionalCard({ pro }: { pro: ProfessionalCardData }) {
   return (
@@ -61,6 +75,14 @@ export function ProfessionalCard({ pro }: { pro: ProfessionalCardData }) {
       </div>
 
       {pro.bio && <p className="line-clamp-2 text-sm text-navy/60">{pro.bio}</p>}
+
+      {(pro.experienceYears || pro.availabilityType) && (
+        <p className="text-xs font-medium text-navy/50">
+          {pro.experienceYears ? `${pro.experienceYears}+ yrs experience` : null}
+          {pro.experienceYears && pro.availabilityType ? " · " : null}
+          {pro.availabilityType ? formatAvailability(pro.availabilityType) : null}
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-1.5">
         {pro.categories.slice(0, 3).map((c) => (
