@@ -23,19 +23,19 @@ function captionTemplates(link: string) {
   return [
     {
       platform: "WhatsApp",
-      text: `Need a trusted fundi, electrician, plumber or cleaner near you? 🇰🇪 I use WIRA to find verified professionals in minutes. Try it here: ${link}`,
+      text: `Need a trusted fundi, electrician, plumber or cleaner near you? 🇰🇪 I use WIRRA to find verified professionals in minutes. Try it here: ${link}`,
     },
     {
       platform: "Facebook",
-      text: `Looking for a reliable professional for your next job? WIRA connects you with verified, rated professionals across Kenya — plumbing, electrical, cleaning, carpentry and more. Sign up here: ${link}`,
+      text: `Looking for a reliable professional for your next job? WIRRA connects you with verified, rated professionals across Kenya — plumbing, electrical, cleaning, carpentry and more. Sign up here: ${link}`,
     },
     {
       platform: "Instagram",
-      text: `Trusted professionals, one tap away 🛠️ Join WIRA and get matched with verified fundis near you. Link in bio or tap here: ${link}`,
+      text: `Trusted professionals, one tap away 🛠️ Join WIRRA and get matched with verified fundis near you. Link in bio or tap here: ${link}`,
     },
     {
       platform: "TikTok",
-      text: `POV: you needed a plumber at 9pm and WIRA found you a verified one in minutes 😅 Try it yourself: ${link}`,
+      text: `POV: you needed a plumber at 9pm and WIRRA found you a verified one in minutes 😅 Try it yourself: ${link}`,
     },
   ];
 }
@@ -123,9 +123,9 @@ export function AffiliateResources() {
         <h3 className="font-semibold text-navy">Brand assets</h3>
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-3 rounded-xl border border-black/10 p-3">
-            <Image src="/wira-logo.png" alt="WIRA logo" width={120} height={32} className="h-8 w-auto" />
+            <Image src="/wirra-logo.webp" alt="WIRRA logo" width={120} height={60} className="h-8 w-auto" />
             <a
-              href="/wira-logo.png"
+              href="/wirra-logo.webp"
               download
               className="flex items-center gap-1 text-xs font-semibold text-orange hover:underline"
             >

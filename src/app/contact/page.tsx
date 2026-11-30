@@ -9,7 +9,7 @@ export default function ContactPage() {
     <StaticPage title="Contact Us" subtitle="We'd love to hear from you.">
       <div className="space-y-3 text-navy/80">
         <p className="flex items-center gap-2">
-          <Mail size={16} className="text-orange" /> support@wira.co.ke
+          <Mail size={16} className="text-orange" /> support@wirra.co.ke
         </p>
         <p className="flex items-center gap-2">
           <Phone size={16} className="text-orange" /> +254 700 000 000

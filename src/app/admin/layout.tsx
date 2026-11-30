@@ -27,7 +27,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </span>
             <div>
               <p className="text-sm font-semibold text-navy">{session.name}</p>
-              <p className="text-xs text-navy/50">WIRA Admin</p>
+              <p className="text-xs text-navy/50">WIRRA Admin</p>
             </div>
           </div>
           <nav className="flex flex-row gap-1 overflow-x-auto pt-2 lg:flex-col lg:overflow-visible">

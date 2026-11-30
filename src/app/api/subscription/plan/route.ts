@@ -10,7 +10,7 @@ import type { PlanType } from "@prisma/client";
 const VALID_PLANS: PlanType[] = ["FREE", "STANDARD", "PROFESSIONAL", "BUSINESS"];
 
 /**
- * Pays for a plan straight out of the professional's existing WIRA Coins
+ * Pays for a plan straight out of the professional's existing WIRRA Coins
  * balance — the shortcut offered on the M-Pesa checkout page for anyone who
  * already has enough balance and doesn't need a fresh STK push. The primary,
  * pay-as-you-go path is /api/subscription/checkout.
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
           const wallet = await getOrCreateWallet(session.userId);
           return NextResponse.json(
             {
-              error: "Insufficient WIRA Coins balance for this plan.",
+              error: "Insufficient WIRRA Coins balance for this plan.",
               requiresFunding: true,
               requiredAmount: effectivePrice,
               walletBalance: wallet.balance,

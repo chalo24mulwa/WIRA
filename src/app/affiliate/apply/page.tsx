@@ -3,7 +3,7 @@ import { AffiliateApplyForm } from "@/components/affiliate/AffiliateApplyForm";
 
 export const metadata: Metadata = {
   title: "Apply — Affiliate Program",
-  description: "Apply to become a WIRA affiliate and start earning referral commissions.",
+  description: "Apply to become a WIRRA affiliate and start earning referral commissions.",
 };
 
 export default function AffiliateApplyPage() {

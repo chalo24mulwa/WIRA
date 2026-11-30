@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
-      throw new ApiError("A WIRA account with this email already exists.");
+      throw new ApiError("A WIRRA account with this email already exists.");
     }
 
     const phoneNormalized = phone ? normalizePhone(phone) : null;
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if (phoneNormalized) {
       const existingPhone = await prisma.user.findUnique({ where: { phoneNormalized } });
       if (existingPhone) {
-        throw new ApiError("A WIRA account with this phone number already exists.");
+        throw new ApiError("A WIRRA account with this phone number already exists.");
       }
     }
 

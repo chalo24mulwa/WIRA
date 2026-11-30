@@ -6,11 +6,11 @@ export const metadata: Metadata = { title: "About Us" };
 export default function AboutPage() {
   return (
     <StaticPage
-      title="About WIRA"
+      title="About WIRRA"
       subtitle="Kenya's professional services marketplace."
     >
       <p>
-        WIRA connects everyday Kenyans with verified, skilled professionals —
+        WIRRA connects everyday Kenyans with verified, skilled professionals —
         plumbers, electricians, carpenters, mechanics, masons, painters and
         more — across Nairobi, Mombasa, Kisumu, Nakuru, Kiambu and every other
         county.
@@ -22,7 +22,7 @@ export default function AboutPage() {
       </p>
       <h2>How we vet professionals</h2>
       <p>
-        Professionals on WIRA register with their service categories,
+        Professionals on WIRRA register with their service categories,
         specializations and credentials, which customers can review before
         choosing who to hire. Ratings and reviews from completed jobs help
         keep quality high across the marketplace.

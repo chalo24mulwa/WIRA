@@ -67,9 +67,9 @@ export function AffiliateApplyForm() {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <h1 className="text-2xl font-bold text-navy">Apply to become a WIRA Affiliate</h1>
+      <h1 className="text-2xl font-bold text-navy">Apply to become a WIRRA Affiliate</h1>
       <p className="mt-1 text-sm text-navy/60">
-        Earn a commission for every genuine new member you bring to WIRA.
+        Earn a commission for every genuine new member you bring to WIRRA.
       </p>
 
       <div className="mt-6">
@@ -88,7 +88,7 @@ export function AffiliateApplyForm() {
             <span className={`text-sm font-semibold ${accountKind === "INDIVIDUAL" ? "text-orange" : "text-navy"}`}>
               Individual
             </span>
-            <span className="text-xs text-navy/50">Promoting WIRA on your own</span>
+            <span className="text-xs text-navy/50">Promoting WIRRA on your own</span>
           </button>
           <button
             type="button"
@@ -216,7 +216,7 @@ export function AffiliateApplyForm() {
           {loading ? "Submitting application…" : "Submit application"}
         </button>
         <p className="text-center text-xs text-navy/40">
-          Applications are reviewed by the WIRA team before your affiliate dashboard is activated.
+          Applications are reviewed by the WIRRA team before your affiliate dashboard is activated.
         </p>
       </form>
 

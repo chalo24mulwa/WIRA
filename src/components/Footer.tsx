@@ -14,7 +14,7 @@ export function Footer() {
           </p>
           <div className="space-y-1.5 pt-2 text-sm text-white/60">
             <p className="flex items-center gap-2">
-              <Mail size={15} className="text-gold" /> support@wira.co.ke
+              <Mail size={15} className="text-gold" /> support@wirra.co.ke
             </p>
             <p className="flex items-center gap-2">
               <Phone size={15} className="text-gold" /> +254 700 000 000
@@ -54,7 +54,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 py-5 text-center text-xs text-white/40">
-        © WIRA Professional Services Marketplace. All rights reserved.
+        © WIRRA Professional Services Marketplace. All rights reserved.
       </div>
     </footer>
   );

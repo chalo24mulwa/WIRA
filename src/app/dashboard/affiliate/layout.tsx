@@ -30,19 +30,19 @@ export default async function AffiliateDashboardLayout({ children }: LayoutProps
     PENDING: {
       icon: Clock,
       title: "Your application is under review",
-      body: "Thanks for applying to the WIRA Affiliate Program. Your dashboard will unlock as soon as our team approves your application — usually within a short while.",
+      body: "Thanks for applying to the WIRRA Affiliate Program. Your dashboard will unlock as soon as our team approves your application — usually within a short while.",
       color: "text-amber-600 bg-amber-50 border-amber-200",
     },
     REJECTED: {
       icon: XCircle,
       title: "Your application wasn't approved",
-      body: affiliate.rejectionReason || "Contact support@wira.co.ke if you'd like to know more or re-apply.",
+      body: affiliate.rejectionReason || "Contact support@wirra.co.ke if you'd like to know more or re-apply.",
       color: "text-red-600 bg-red-50 border-red-200",
     },
     SUSPENDED: {
       icon: ShieldAlert,
       title: "Your affiliate account is suspended",
-      body: "Your affiliate account has been suspended. Contact support@wira.co.ke for details.",
+      body: "Your affiliate account has been suspended. Contact support@wirra.co.ke for details.",
       color: "text-red-600 bg-red-50 border-red-200",
     },
   }[affiliate.status];

@@ -38,7 +38,7 @@ export function InlineAffiliateApply({ accountPhone }: { accountPhone: string | 
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-orange/10 text-orange">
           <Megaphone size={24} />
         </span>
-        <h1 className="mt-4 text-lg font-bold text-navy">Become a WIRA Affiliate</h1>
+        <h1 className="mt-4 text-lg font-bold text-navy">Become a WIRRA Affiliate</h1>
         <p className="mt-2 text-sm text-navy/60">
           Earn a commission for every genuine new member you refer — using this same account, no
           new login needed. Just confirm where your commission payouts should go.
@@ -81,7 +81,7 @@ export function InlineAffiliateApply({ accountPhone }: { accountPhone: string | 
             {submitting ? "Submitting…" : "Apply to become an affiliate"}
           </button>
           <p className="text-center text-xs text-navy/40">
-            Applications are reviewed by the WIRA team before your affiliate dashboard activates.
+            Applications are reviewed by the WIRRA team before your affiliate dashboard activates.
           </p>
         </form>
       </div>

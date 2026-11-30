@@ -175,7 +175,7 @@ export function AccountSecurityPanel() {
     <div className="space-y-4 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
       <h3 className="font-semibold text-navy">Account security</h3>
       <p className="text-xs text-navy/50">
-        One email and one phone number per WIRA account. Changing either requires confirming a
+        One email and one phone number per WIRRA account. Changing either requires confirming a
         code sent to the new value.
       </p>
 

@@ -16,13 +16,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "WIRA | Find Trusted Professionals Near You",
-    template: "%s | WIRA",
+    default: "WIRRA | Find Trusted Professionals Near You",
+    template: "%s | WIRRA",
   },
   description:
-    "WIRA connects you with verified plumbers, electricians, carpenters, mechanics, masons, painters and other skilled professionals across Kenya.",
+    "WIRRA connects you with verified plumbers, electricians, carpenters, mechanics, masons, painters and other skilled professionals across Kenya.",
   keywords: [
-    "WIRA",
+    "WIRRA",
     "Kenya professionals",
     "find plumber Kenya",
     "find electrician Kenya",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     "home services Kenya",
   ],
   openGraph: {
-    title: "WIRA | Find Trusted Professionals Near You",
+    title: "WIRRA | Find Trusted Professionals Near You",
     description:
       "Connect with verified skilled professionals near you, anywhere in Kenya.",
     type: "website",

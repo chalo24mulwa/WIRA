@@ -28,7 +28,7 @@ export async function POST(
     const wallet = await getOrCreateWallet(session.userId);
     if (wallet.balance < hiringRequest.feeAmount) {
       throw new ApiError(
-        `Your WIRA Coins balance is still insufficient. Required KSh ${hiringRequest.feeAmount}, available KSh ${wallet.balance}.`
+        `Your WIRRA Coins balance is still insufficient. Required KSh ${hiringRequest.feeAmount}, available KSh ${wallet.balance}.`
       );
     }
 

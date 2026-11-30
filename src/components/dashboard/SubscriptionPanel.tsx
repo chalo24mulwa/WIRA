@@ -9,7 +9,7 @@ import { PLAN_DETAILS } from "@/lib/constants";
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 const PLANS: { key: keyof typeof PLAN_DETAILS; blurb: string }[] = [
-  { key: "FREE", blurb: "Try WIRA with a handful of confirmed requests." },
+  { key: "FREE", blurb: "Try WIRRA with a handful of confirmed requests." },
   { key: "STANDARD", blurb: "For professionals getting steady work." },
   { key: "PROFESSIONAL", blurb: "For busy professionals who want more leads." },
   { key: "BUSINESS", blurb: "Unlimited confirmed bookings, fair-use applies." },
@@ -77,7 +77,7 @@ export function SubscriptionPanel() {
           </div>
           {typeof walletBalance === "number" && (
             <div className="text-right">
-              <p className="text-xs uppercase tracking-wide text-navy/50">WIRA Coins balance</p>
+              <p className="text-xs uppercase tracking-wide text-navy/50">WIRRA Coins balance</p>
               <p className="text-lg font-bold text-navy">KSh {walletBalance.toLocaleString()}</p>
             </div>
           )}

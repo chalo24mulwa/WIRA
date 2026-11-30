@@ -10,7 +10,7 @@ const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   not_configured: "Google sign-in isn't set up on this site yet. Please log in with your email instead.",
   state_mismatch: "That Google sign-in attempt expired. Please try again.",
   unverified_email: "Your Google account's email isn't verified, so we can't use it to sign in.",
-  suspended: "This account has been suspended. Contact WIRA support.",
+  suspended: "This account has been suspended. Contact WIRRA support.",
   failed: "Google sign-in didn't work. Please try again or log in with your email.",
 };
 
@@ -63,7 +63,7 @@ export function LoginForm() {
   return (
     <div className="mx-auto w-full max-w-md">
       <h1 className="text-2xl font-bold text-navy">Welcome back</h1>
-      <p className="mt-1 text-sm text-navy/60">Log in to your WIRA account.</p>
+      <p className="mt-1 text-sm text-navy/60">Log in to your WIRRA account.</p>
 
       {resetDone && (
         <p className="mt-4 rounded-xl bg-green-50 px-4 py-2.5 text-sm text-green-700">

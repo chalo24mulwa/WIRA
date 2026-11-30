@@ -3,7 +3,7 @@ import { RegisterForm } from "@/components/auth/RegisterForm";
 
 export const metadata: Metadata = {
   title: "Register",
-  description: "Create your WIRA account as a customer or a professional.",
+  description: "Create your WIRRA account as a customer or a professional.",
 };
 
 export default async function RegisterPage({

@@ -149,11 +149,11 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="wira-gradient relative overflow-hidden rounded-3xl px-8 py-14 text-center text-white">
           <h2 className="text-2xl font-bold sm:text-3xl">
-            Ready to get started with WIRA?
+            Ready to get started with WIRRA?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-white/80">
             Whether you need a job done or you&apos;re a skilled professional
-            looking for work, WIRA connects you fast.
+            looking for work, WIRRA connects you fast.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link

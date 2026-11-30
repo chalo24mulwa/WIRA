@@ -29,7 +29,7 @@ export function ForgotPasswordForm() {
       });
       // Always proceeds to the code-entry step, whether or not that email
       // is registered — the response never reveals which.
-      setMessage("If that email has a WIRA account, we've sent a 6-digit reset code to it.");
+      setMessage("If that email has a WIRRA account, we've sent a 6-digit reset code to it.");
       setStep("reset");
     } catch {
       setError("Network error. Please try again.");

@@ -3,7 +3,7 @@ import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 
 export const metadata: Metadata = {
   title: "Forgot Password",
-  description: "Reset your WIRA account password.",
+  description: "Reset your WIRRA account password.",
 };
 
 export default function ForgotPasswordPage() {

@@ -52,7 +52,7 @@ export function FundingPrompt({
         <AlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-600" />
         <div>
           <p className="font-semibold text-amber-900">
-            Your WIRA Coins balance is insufficient to {label}.
+            Your WIRRA Coins balance is insufficient to {label}.
           </p>
           <div className="mt-2 grid grid-cols-3 gap-3 text-sm text-amber-900/80">
             <div>

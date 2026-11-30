@@ -49,7 +49,7 @@ function customerLinks(accountKind: "INDIVIDUAL" | "COMPANY", affiliateStatus: A
     { href: "/dashboard/customer/requests/new", label: "New Service Request", icon: ClipboardList },
     { href: "/dashboard/customer/bookings", label: "My Bookings", icon: ListChecks },
     { href: "/dashboard/customer/saved", label: "Saved Professionals", icon: Bookmark },
-    { href: "/dashboard/customer/wallet", label: "WIRA Coins Wallet", icon: Wallet },
+    { href: "/dashboard/customer/wallet", label: "WIRRA Coins Wallet", icon: Wallet },
     { href: "/dashboard/customer/messages", label: "Messages", icon: MessageCircle },
     ...(accountKind === "COMPANY"
       ? [{ href: "/dashboard/customer/company-profile", label: "Company Profile", icon: Building2 }]

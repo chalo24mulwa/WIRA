@@ -66,12 +66,12 @@ export function WalletPanel() {
         <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2 text-navy/60">
             <Wallet size={16} className="text-orange" />
-            <span className="text-sm font-medium">Available WIRA Coins</span>
+            <span className="text-sm font-medium">Available WIRRA Coins</span>
           </div>
           <p className="mt-2 text-3xl font-bold text-navy">
             {isLoading ? "…" : `KSh ${balance.toLocaleString()}`}
           </p>
-          <p className="mt-1 text-xs text-navy/40">1 WIRA Coin = KSh 1</p>
+          <p className="mt-1 text-xs text-navy/40">1 WIRRA Coin = KSh 1</p>
         </div>
         <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2 text-navy/60">

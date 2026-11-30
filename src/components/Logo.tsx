@@ -10,12 +10,12 @@ export function Logo({ dark = false, className = "" }: { dark?: boolean; classNa
         }`}
       >
         <Image
-          src="/wira-logo.png"
-          alt="WIRA"
-          width={1639}
-          height={440}
+          src="/wirra-logo.webp"
+          alt="WIRRA"
+          width={1774}
+          height={887}
           priority
-          className="h-6 w-auto sm:h-7"
+          className="h-8 w-auto sm:h-9"
         />
       </span>
     </Link>

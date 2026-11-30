@@ -5,14 +5,14 @@ import { getPlatformSettings } from "@/lib/platform-settings";
 
 export const metadata: Metadata = {
   title: "Affiliate Program",
-  description: "Earn commissions promoting WIRA to new customers and professionals.",
+  description: "Earn commissions promoting WIRRA to new customers and professionals.",
 };
 
 const STEPS = [
   {
     icon: BadgeCheck,
     title: "Apply & get approved",
-    desc: "Tell us about yourself or your agency. Once the WIRA team approves your application, your affiliate dashboard activates.",
+    desc: "Tell us about yourself or your agency. Once the WIRRA team approves your application, your affiliate dashboard activates.",
   },
   {
     icon: Link2,
@@ -39,11 +39,11 @@ export default async function AffiliateProgramPage() {
       <section className="bg-navy">
         <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
           <span className="inline-block rounded-full bg-gradient-to-r from-orange to-gold px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-white">
-            WIRA Affiliate Program
+            WIRRA Affiliate Program
           </span>
           <h1 className="mx-auto mt-5 max-w-2xl text-3xl font-bold text-white sm:text-4xl">
             Earn KSh {settings.affiliateDefaultCommission.toLocaleString()} for every genuine new
-            member you bring to WIRA
+            member you bring to WIRRA
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-white/70">
             Join our team of digital marketing partners. Share your link, grow Kenya&apos;s
@@ -99,7 +99,7 @@ export default async function AffiliateProgramPage() {
             </p>
             <p className="mt-4 text-xs text-navy/40">
               Minimum payout: KSh {settings.affiliateMinPayoutThreshold.toLocaleString()} ·
-              Commission rates are set by WIRA and may vary by campaign.
+              Commission rates are set by WIRRA and may vary by campaign.
             </p>
           </div>
         </div>
@@ -108,7 +108,7 @@ export default async function AffiliateProgramPage() {
       <section className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 lg:px-8">
         <h2 className="text-2xl font-bold text-navy">Ready to start earning?</h2>
         <p className="mt-2 text-navy/60">
-          Applications are reviewed by the WIRA team — approval usually takes a short while.
+          Applications are reviewed by the WIRRA team — approval usually takes a short while.
         </p>
         <Link
           href="/affiliate/apply"

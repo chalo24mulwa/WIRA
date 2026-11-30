@@ -14,7 +14,7 @@ async function main() {
     where: { email: ADMIN_EMAIL },
     update: {},
     create: {
-      name: "WIRA Admin",
+      name: "WIRRA Admin",
       email: ADMIN_EMAIL,
       passwordHash,
       role: "ADMIN",

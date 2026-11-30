@@ -36,7 +36,7 @@ export async function POST(
     await notify(
       affiliate.userId,
       "Your affiliate application was approved!",
-      "Your WIRA affiliate dashboard is now active. Find your referral link and marketing resources there.",
+      "Your WIRRA affiliate dashboard is now active. Find your referral link and marketing resources there.",
       "/dashboard/affiliate",
       "affiliate_approved"
     );

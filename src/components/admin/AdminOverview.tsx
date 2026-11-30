@@ -47,7 +47,7 @@ export function AdminOverview() {
           <p className="mt-3 text-2xl font-bold text-navy">
             KSh {data.wallets.totalBalance.toLocaleString()}
           </p>
-          <p className="text-sm text-navy/60">Total WIRA Coins in circulation</p>
+          <p className="text-sm text-navy/60">Total WIRRA Coins in circulation</p>
         </div>
         <div className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm">
           <Building2 className="text-orange" size={22} />

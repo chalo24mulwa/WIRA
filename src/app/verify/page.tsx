@@ -4,7 +4,7 @@ import { VerifyAccountForm } from "@/components/auth/VerifyAccountForm";
 
 export const metadata: Metadata = {
   title: "Verify your account",
-  description: "Confirm your email and phone number to activate your WIRA account.",
+  description: "Confirm your email and phone number to activate your WIRRA account.",
 };
 
 function first(value: string | string[] | undefined) {

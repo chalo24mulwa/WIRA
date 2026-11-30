@@ -100,7 +100,7 @@ export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <h1 className="text-2xl font-bold text-navy">Create your WIRA account</h1>
+      <h1 className="text-2xl font-bold text-navy">Create your WIRRA account</h1>
       <p className="mt-1 text-sm text-navy/60">
         Join Kenya&apos;s trusted professional services marketplace.
       </p>

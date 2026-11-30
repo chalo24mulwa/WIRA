@@ -214,7 +214,7 @@ export function MpesaCheckoutForm({ plan }: { plan: Plan }) {
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-black/10 py-2.5 text-sm font-semibold text-navy hover:bg-navy/5"
         >
           <Wallet size={16} />
-          Pay from WIRA Coins balance (KSh {walletBalance.toLocaleString()} available)
+          Pay from WIRRA Coins balance (KSh {walletBalance.toLocaleString()} available)
         </button>
       )}
 

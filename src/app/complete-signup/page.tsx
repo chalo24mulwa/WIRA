@@ -4,7 +4,7 @@ import { CompleteSignupForm } from "@/components/auth/CompleteSignupForm";
 
 export const metadata: Metadata = {
   title: "Complete your signup",
-  description: "Add a phone number to finish setting up your WIRA account.",
+  description: "Add a phone number to finish setting up your WIRRA account.",
 };
 
 function first(value: string | string[] | undefined) {

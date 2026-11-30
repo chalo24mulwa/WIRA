@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     await notify(
       session.userId,
       "Affiliate application submitted",
-      "Your application to join the WIRA Affiliate Program is under review. We'll let you know as soon as it's approved.",
+      "Your application to join the WIRRA Affiliate Program is under review. We'll let you know as soon as it's approved.",
       "/dashboard/affiliate",
       "affiliate_applied"
     );

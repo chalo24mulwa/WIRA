@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   if (user.isSuspended) {
     return NextResponse.json(
-      { error: "This account has been suspended. Contact WIRA support." },
+      { error: "This account has been suspended. Contact WIRRA support." },
       { status: 403 }
     );
   }

@@ -42,7 +42,7 @@ export function CompleteSignupForm({ userId, email }: { userId: string; email: s
     <div className="mx-auto w-full max-w-md">
       <h1 className="text-2xl font-bold text-navy">One more step</h1>
       <p className="mt-1 text-sm text-navy/60">
-        You signed up with Google as <strong>{email}</strong>. WIRA requires one phone number per
+        You signed up with Google as <strong>{email}</strong>. WIRRA requires one phone number per
         account — add yours and we&apos;ll text you a code to confirm it.
       </p>
 

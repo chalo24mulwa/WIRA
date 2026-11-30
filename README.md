@@ -1,11 +1,11 @@
-# WIRA — Professional Services Marketplace
+# WIRRA — Professional Services Marketplace
 
 Repository: [github.com/chalo24mulwa/WIRA](https://github.com/chalo24mulwa/WIRA)
 Live demo: coming soon
 
-WIRA connects customers in Kenya with verified professionals for on-demand
+WIRRA connects customers in Kenya with verified professionals for on-demand
 services, and separately runs a company/individual hiring marketplace backed
-by a WIRA Coins prepaid wallet.
+by a WIRRA Coins prepaid wallet.
 
 ## Features
 
@@ -17,7 +17,7 @@ by a WIRA Coins prepaid wallet.
   / BUSINESS), consumed only on confirmed bookings
 - Backend-enforced contact privacy: phone/email are hidden until a booking or
   hiring acceptance, then revealed only to the two parties involved
-- A separate Hire marketplace for individual/company employers, with a WIRA
+- A separate Hire marketplace for individual/company employers, with a WIRRA
   Coins wallet, one-time hiring fees, timed contact unlocks, and agency
   worker management
 - In-app messaging, notifications, reviews, and an admin panel (accounts,

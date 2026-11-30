@@ -28,7 +28,7 @@ export function HowItWorks() {
     <section id="how-it-works" className="bg-navy/[0.03] py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-2xl font-bold text-navy sm:text-3xl">How WIRA Works</h2>
+          <h2 className="text-2xl font-bold text-navy sm:text-3xl">How WIRRA Works</h2>
           <p className="mt-2 text-navy/60">
             Getting trusted help is simple and straightforward.
           </p>
