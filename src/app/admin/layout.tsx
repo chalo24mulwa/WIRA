@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import {
+  BarChart3,
   LayoutDashboard,
   Lightbulb,
   ListTree,
@@ -24,6 +25,7 @@ const ADMIN_LINKS = [
   { href: "/admin/locations", label: "Counties & Towns", icon: MapPin },
   { href: "/admin/suggestions", label: "Suggestions", icon: Lightbulb },
   { href: "/admin/synonyms", label: "Search Synonyms", icon: Lightbulb },
+  { href: "/admin/analytics", label: "Demand Analytics", icon: BarChart3 },
   { href: "/admin/settings", label: "Pricing Settings", icon: Settings },
 ];
 

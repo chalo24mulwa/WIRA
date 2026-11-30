@@ -83,6 +83,29 @@ async function buildWhere(params: ProfessionalSearchParams): Promise<Prisma.Prof
   return where;
 }
 
+/**
+ * Logs a free-text search for admin demand analytics ("popular searches",
+ * "professions with no providers"). Only fires when the caller actually
+ * typed a query — filter-only browsing (category/location clicks) is not
+ * logged, to keep this table's volume bounded to real search intent.
+ * Never throws: a logging failure must never break a search response.
+ */
+async function logSearchIfQuery(params: ProfessionalSearchParams, resultCount: number) {
+  if (!params.q) return;
+  try {
+    await prisma.searchLog.create({
+      data: {
+        query: params.q.trim().toLowerCase().slice(0, 200),
+        categoryId: params.categoryId ?? null,
+        countyId: params.countyId ?? null,
+        resultCount,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to log search query", error);
+  }
+}
+
 function toCardData(
   p: Prisma.ProfessionalProfileGetPayload<{
     include: { user: { select: { name: true } }; categories: { include: { category: true } } };
@@ -158,6 +181,8 @@ export async function searchProfessionalsPaginated(
   }
   results = sortResults(results, params);
 
+  await logSearchIfQuery(params, total);
+
   return { results, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
@@ -181,5 +206,7 @@ export async function searchProfessionals(
     results = results.filter((r) => r.distanceKm != null && r.distanceKm <= params.maxDistanceKm!);
   }
 
-  return sortResults(results, params);
+  const sorted = sortResults(results, params);
+  await logSearchIfQuery(params, sorted.length);
+  return sorted;
 }

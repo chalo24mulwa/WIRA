@@ -824,3 +824,22 @@ model AdminAuditLog {
 
   @@index([targetType, targetId])
 }
+
+/**
+ * Every free-text search on /search or a profession page, logged for admin
+ * demand analytics ("popular searches", "professions with no providers").
+ * Deliberately has no FK relations — it's a lightweight, decoupled signal
+ * table that must never block deleting a category/county/profile.
+ */
+model SearchLog {
+  id          String   @id @default(cuid())
+  query       String
+  categoryId  String?
+  countyId    String?
+  resultCount Int
+  createdAt   DateTime @default(now())
+
+  @@index([query])
+  @@index([createdAt])
+  @@index([resultCount])
+}
