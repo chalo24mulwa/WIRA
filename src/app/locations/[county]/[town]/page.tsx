@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getTownBySlug } from "@/lib/directory";
-import { searchProfessionals } from "@/lib/search-professionals";
+import { searchProfessionalsPaginated } from "@/lib/search-professionals";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
+import { Pagination } from "@/components/Pagination";
+import { StructuredData, breadcrumbList } from "@/components/StructuredData";
+import { SITE_URL } from "@/lib/constants";
 
 export async function generateMetadata({
   params,
@@ -15,19 +18,39 @@ export async function generateMetadata({
   return {
     title: `Professionals in ${result.town.name}`,
     description: `Find verified professionals and casual workers in ${result.town.name}, ${result.county.name} on WIRRA.`,
+    alternates: { canonical: `/locations/${result.county.slug}/${result.town.slug}` },
   };
 }
 
-export default async function TownPage({ params }: PageProps<"/locations/[county]/[town]">) {
+export const revalidate = 300;
+
+export default async function TownPage({
+  params,
+  searchParams,
+}: PageProps<"/locations/[county]/[town]">) {
   const { county: countySlug, town: townSlug } = await params;
   const result = await getTownBySlug(countySlug, townSlug);
   if (!result) notFound();
   const { county, town } = result;
 
-  const professionals = await searchProfessionals({ townId: town.id });
+  const sp = await searchParams;
+  const pageParam = Array.isArray(sp.page) ? sp.page[0] : sp.page;
+  const page = pageParam ? parseInt(pageParam, 10) : 1;
+
+  const { results: professionals, total, totalPages } = await searchProfessionalsPaginated({
+    townId: town.id,
+    page,
+  });
+
+  const structuredData = breadcrumbList([
+    { name: "Browse by Location", url: `${SITE_URL}/locations` },
+    { name: county.name, url: `${SITE_URL}/locations/${county.slug}` },
+    { name: town.name, url: `${SITE_URL}/locations/${county.slug}/${town.slug}` },
+  ]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <StructuredData data={structuredData} />
       <nav className="flex flex-wrap items-center gap-1.5 text-sm text-navy/50">
         <Link href="/locations" className="hover:text-orange">
           Browse by Location
@@ -42,8 +65,7 @@ export default async function TownPage({ params }: PageProps<"/locations/[county
 
       <h1 className="mt-2 text-2xl font-bold text-navy sm:text-3xl">{town.name}</h1>
       <p className="mt-1 text-navy/60">
-        {professionals.length} professional{professionals.length === 1 ? "" : "s"} in {town.name},{" "}
-        {county.name}
+        {total} professional{total === 1 ? "" : "s"} in {town.name}, {county.name}
       </p>
 
       {professionals.length === 0 ? (
@@ -52,11 +74,19 @@ export default async function TownPage({ params }: PageProps<"/locations/[county
           {county.name} county instead.
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {professionals.map((pro) => (
-            <ProfessionalCard key={pro.id} pro={pro} />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {professionals.map((pro) => (
+              <ProfessionalCard key={pro.id} pro={pro} />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            basePath={`/locations/${county.slug}/${town.slug}`}
+            searchParams={{}}
+          />
+        </>
       )}
     </div>
   );

@@ -11,8 +11,13 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getProfessionBySlugOnly, getTownBySlugOnly } from "@/lib/directory";
-import { searchProfessionals } from "@/lib/search-professionals";
+import { searchProfessionalsPaginated } from "@/lib/search-professionals";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
+import { Pagination } from "@/components/Pagination";
+import { StructuredData, breadcrumbList } from "@/components/StructuredData";
+import { SITE_URL } from "@/lib/constants";
+
+export const revalidate = 300;
 
 async function resolveLocation(locationSlug: string) {
   const county = await prisma.county.findUnique({ where: { slug: locationSlug } });
@@ -37,11 +42,13 @@ export async function generateMetadata({
   return {
     title: `${profession.name} in ${placeName}`,
     description: `Find verified ${profession.name.toLowerCase()} in ${placeName} on WIRRA.`,
+    alternates: { canonical: `/professionals/${profession.slug}/${locationSlug}` },
   };
 }
 
 export default async function ProfessionLocationPage({
   params,
+  searchParams,
 }: PageProps<"/professionals/[id]/[location]">) {
   const { id: professionSlug, location: locationSlug } = await params;
   const [profession, location] = await Promise.all([
@@ -50,14 +57,42 @@ export default async function ProfessionLocationPage({
   ]);
   if (!profession || !location) notFound();
 
+  const sp = await searchParams;
+  const pageParam = Array.isArray(sp.page) ? sp.page[0] : sp.page;
+  const page = pageParam ? parseInt(pageParam, 10) : 1;
+
   const placeName = location.kind === "town" ? location.town!.name : location.county.name;
-  const professionals = await searchProfessionals({
+  const { results: professionals, total, totalPages } = await searchProfessionalsPaginated({
     categoryId: profession.id,
     ...(location.kind === "town" ? { townId: location.town!.id } : { countyId: location.county.id }),
+    page,
   });
+
+  const structuredData = [
+    breadcrumbList([
+      ...(profession.subcategory
+        ? [
+            { name: "Explore Services", url: `${SITE_URL}/services` },
+            {
+              name: profession.name,
+              url: `${SITE_URL}/services/${profession.subcategory.mainCategory.slug}/${profession.subcategory.slug}/${profession.slug}`,
+            },
+          ]
+        : []),
+      { name: placeName, url: `${SITE_URL}/professionals/${profession.slug}/${locationSlug}` },
+    ]),
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: `${profession.name} in ${placeName}`,
+      areaServed: placeName,
+      provider: { "@type": "Organization", name: "WIRRA", url: SITE_URL },
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <StructuredData data={structuredData} />
       <nav className="flex flex-wrap items-center gap-1.5 text-sm text-navy/50">
         {profession.subcategory && (
           <>
@@ -81,7 +116,7 @@ export default async function ProfessionLocationPage({
         {profession.name} in {placeName}
       </h1>
       <p className="mt-1 text-navy/60">
-        {professionals.length} professional{professionals.length === 1 ? "" : "s"} found
+        {total} professional{total === 1 ? "" : "s"} found
       </p>
 
       {professionals.length === 0 ? (
@@ -90,11 +125,19 @@ export default async function ProfessionLocationPage({
           back soon.
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {professionals.map((pro) => (
-            <ProfessionalCard key={pro.id} pro={pro} />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {professionals.map((pro) => (
+              <ProfessionalCard key={pro.id} pro={pro} />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            basePath={`/professionals/${profession.slug}/${locationSlug}`}
+            searchParams={{}}
+          />
+        </>
       )}
     </div>
   );

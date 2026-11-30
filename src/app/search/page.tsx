@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { searchProfessionals } from "@/lib/search-professionals";
+import { searchProfessionalsPaginated } from "@/lib/search-professionals";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
 import { SearchFilters } from "@/components/SearchFilters";
+import { Pagination } from "@/components/Pagination";
 import { parseAvailabilityType } from "@/lib/availability";
 
 export const metadata: Metadata = {
   title: "Find Professionals",
   description: "Search verified professionals near you in Kenya.",
+  alternates: { canonical: "/search" },
+  // Filtered query-string results aren't worth indexing individually; the
+  // structured /services and /locations trees are the canonical crawl paths.
+  robots: { index: false, follow: true },
 };
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
@@ -27,13 +32,15 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const minRating = get("minRating");
   const minExperienceYears = get("minExperienceYears");
   const availabilityType = get("availabilityType");
+  const pageParam = get("page");
+  const page = pageParam ? parseInt(pageParam, 10) : 1;
 
-  const [categories, professionals] = await Promise.all([
+  const [categories, { results: professionals, total, totalPages }] = await Promise.all([
     prisma.serviceCategory.findMany({
       orderBy: { name: "asc" },
       include: { specializations: { orderBy: { name: "asc" } } },
     }),
-    searchProfessionals({
+    searchProfessionalsPaginated({
       categoryId,
       county,
       specializationId,
@@ -44,6 +51,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       minRating: minRating ? parseFloat(minRating) : undefined,
       minExperienceYears: minExperienceYears ? parseInt(minExperienceYears, 10) : undefined,
       availabilityType: parseAvailabilityType(availabilityType),
+      page,
     }),
   ]);
 
@@ -51,7 +59,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold text-navy sm:text-3xl">Find a Professional</h1>
       <p className="mt-1 text-navy/60">
-        {professionals.length} professional{professionals.length === 1 ? "" : "s"} found
+        {total} professional{total === 1 ? "" : "s"} found
       </p>
 
       <div className="mt-6">
@@ -79,11 +87,28 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           No professionals match your search yet. Try a different category or location.
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {professionals.map((pro) => (
-            <ProfessionalCard key={pro.id} pro={pro} />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {professionals.map((pro) => (
+              <ProfessionalCard key={pro.id} pro={pro} />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            basePath="/search"
+            searchParams={{
+              categoryId,
+              county,
+              specializationId,
+              q,
+              verified,
+              minRating,
+              minExperienceYears,
+              availabilityType,
+            }}
+          />
+        </>
       )}
     </div>
   );

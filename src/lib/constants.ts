@@ -1,3 +1,5 @@
+export const SITE_URL = "https://wirra.co.ke";
+
 export const KENYAN_COUNTIES = [
   "Nairobi",
   "Kiambu",

@@ -33,6 +33,7 @@ export async function generateMetadata({
   return {
     title: profile.user.name,
     description: profile.bio ?? `${profile.user.name} — ${profile.county}, Kenya`,
+    alternates: { canonical: `/professionals/${profile.id}` },
   };
 }
 

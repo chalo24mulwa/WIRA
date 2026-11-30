@@ -9,7 +9,10 @@ export const metadata: Metadata = {
   title: "Explore Services",
   description:
     "Browse every professional and casual-labour category on WIRRA — from construction and electrical work to cleaning, ICT, events and more. No account needed.",
+  alternates: { canonical: "/services" },
 };
+
+export const revalidate = 3600;
 
 export default async function ServicesIndexPage() {
   const mainCategories = await getMainCategories();

@@ -7,7 +7,10 @@ export const metadata: Metadata = {
   title: "Browse by Location",
   description:
     "Find verified professionals by Kenyan county and town on WIRRA — browse every county, no account needed.",
+  alternates: { canonical: "/locations" },
 };
+
+export const revalidate = 3600;
 
 export default async function LocationsIndexPage() {
   const counties = await getCounties();

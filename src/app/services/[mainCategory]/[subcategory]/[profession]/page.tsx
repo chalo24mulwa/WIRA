@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getProfessionBySlug } from "@/lib/directory";
-import { searchProfessionals } from "@/lib/search-professionals";
+import { searchProfessionalsPaginated } from "@/lib/search-professionals";
 import { ProfessionalCard } from "@/components/ProfessionalCard";
 import { SearchFilters } from "@/components/SearchFilters";
+import { Pagination } from "@/components/Pagination";
+import { StructuredData, breadcrumbList } from "@/components/StructuredData";
 import { parseAvailabilityType } from "@/lib/availability";
+import { SITE_URL } from "@/lib/constants";
 
 export async function generateMetadata({
   params,
@@ -17,6 +20,9 @@ export async function generateMetadata({
   return {
     title: result.profession.name,
     description: `Find verified ${result.profession.name} near you in Kenya on WIRRA.`,
+    alternates: {
+      canonical: `/services/${result.mainCategory.slug}/${result.subcategory.slug}/${result.profession.slug}`,
+    },
   };
 }
 
@@ -44,8 +50,10 @@ export default async function ProfessionPage({
   const minRating = get("minRating");
   const minExperienceYears = get("minExperienceYears");
   const availabilityType = get("availabilityType");
+  const pageParam = get("page");
+  const page = pageParam ? parseInt(pageParam, 10) : 1;
 
-  const professionals = await searchProfessionals({
+  const { results: professionals, total, totalPages } = await searchProfessionalsPaginated({
     categoryId: profession.id,
     county,
     specializationId,
@@ -56,12 +64,31 @@ export default async function ProfessionPage({
     minRating: minRating ? parseFloat(minRating) : undefined,
     minExperienceYears: minExperienceYears ? parseInt(minExperienceYears, 10) : undefined,
     availabilityType: parseAvailabilityType(availabilityType),
+    page,
   });
 
   const basePath = `/services/${mainCategory.slug}/${subcategory.slug}/${profession.slug}`;
 
+  const structuredData = [
+    breadcrumbList([
+      { name: "Explore Services", url: `${SITE_URL}/services` },
+      { name: mainCategory.name, url: `${SITE_URL}/services/${mainCategory.slug}` },
+      { name: subcategory.name, url: `${SITE_URL}/services/${mainCategory.slug}/${subcategory.slug}` },
+      { name: profession.name, url: `${SITE_URL}${basePath}` },
+    ]),
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: profession.name,
+      description: `Find verified ${profession.name} near you in Kenya on WIRRA.`,
+      areaServed: "KE",
+      provider: { "@type": "Organization", name: "WIRRA", url: SITE_URL },
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <StructuredData data={structuredData} />
       <nav className="flex flex-wrap items-center gap-1.5 text-sm text-navy/50">
         <Link href="/services" className="hover:text-orange">
           Explore Services
@@ -80,7 +107,7 @@ export default async function ProfessionPage({
 
       <h1 className="mt-2 text-2xl font-bold text-navy sm:text-3xl">{profession.name}</h1>
       <p className="mt-1 text-navy/60">
-        {professionals.length} professional{professionals.length === 1 ? "" : "s"} found
+        {total} professional{total === 1 ? "" : "s"} found
       </p>
 
       {profession.specializations.length > 0 && (
@@ -119,11 +146,19 @@ export default async function ProfessionPage({
           soon, or try a different location.
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {professionals.map((pro) => (
-            <ProfessionalCard key={pro.id} pro={pro} />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {professionals.map((pro) => (
+              <ProfessionalCard key={pro.id} pro={pro} />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            basePath={basePath}
+            searchParams={{ county, specializationId, q, verified, minRating, minExperienceYears, availabilityType }}
+          />
+        </>
       )}
     </div>
   );

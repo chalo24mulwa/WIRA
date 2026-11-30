@@ -51,9 +51,7 @@ async function resolveSearchSynonym(q: string): Promise<Prisma.ProfessionalProfi
   return or.length > 0 ? { OR: or } : null;
 }
 
-export async function searchProfessionals(
-  params: ProfessionalSearchParams
-): Promise<ProfessionalCardData[]> {
+async function buildWhere(params: ProfessionalSearchParams): Promise<Prisma.ProfessionalProfileWhereInput> {
   const where: Prisma.ProfessionalProfileWhereInput = {};
   const andConditions: Prisma.ProfessionalProfileWhereInput[] = [];
 
@@ -82,6 +80,91 @@ export async function searchProfessionals(
   }
 
   if (andConditions.length > 0) where.AND = andConditions;
+  return where;
+}
+
+function toCardData(
+  p: Prisma.ProfessionalProfileGetPayload<{
+    include: { user: { select: { name: true } }; categories: { include: { category: true } } };
+  }>,
+  params: Pick<ProfessionalSearchParams, "lat" | "lng">,
+): ProfessionalCardData {
+  const dist =
+    params.lat != null && params.lng != null && p.latitude != null && p.longitude != null
+      ? distanceKm(params.lat, params.lng, p.latitude, p.longitude)
+      : null;
+  return {
+    id: p.id,
+    name: p.user.name,
+    bio: p.bio,
+    county: p.county,
+    town: p.town,
+    isOnline: p.isOnline,
+    verified: p.verified,
+    ratingAvg: p.ratingAvg,
+    ratingCount: p.ratingCount,
+    categories: p.categories.map((c) => c.category.name),
+    distanceKm: dist,
+    experienceYears: p.experienceYears,
+    availabilityType: p.availabilityType,
+  };
+}
+
+function sortResults(
+  results: ProfessionalCardData[],
+  params: Pick<ProfessionalSearchParams, "lat" | "lng">,
+): ProfessionalCardData[] {
+  if (params.lat != null && params.lng != null) {
+    return [...results].sort((a, b) => {
+      if (a.distanceKm == null) return 1;
+      if (b.distanceKm == null) return -1;
+      return a.distanceKm - b.distanceKm;
+    });
+  }
+  return [...results].sort((a, b) => {
+    if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+    return b.ratingAvg - a.ratingAvg;
+  });
+}
+
+/**
+ * Paginated variant used by listing pages that show a page/pageSize control.
+ * Kept separate from searchProfessionals() so that function's return shape
+ * (a plain array) never changes for its existing callers.
+ */
+export async function searchProfessionalsPaginated(
+  params: ProfessionalSearchParams & { page?: number; pageSize?: number },
+): Promise<{ results: ProfessionalCardData[]; total: number; page: number; pageSize: number; totalPages: number }> {
+  const where = await buildWhere(params);
+  const page = Math.max(1, params.page ?? 1);
+  const pageSize = Math.min(60, Math.max(1, params.pageSize ?? 24));
+
+  const [profiles, total] = await Promise.all([
+    prisma.professionalProfile.findMany({
+      where,
+      include: {
+        user: { select: { name: true } },
+        categories: { include: { category: true } },
+      },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.professionalProfile.count({ where }),
+  ]);
+
+  let results = profiles.map((p) => toCardData(p, params));
+  if (params.maxDistanceKm != null) {
+    results = results.filter((r) => r.distanceKm != null && r.distanceKm <= params.maxDistanceKm!);
+  }
+  results = sortResults(results, params);
+
+  return { results, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+export async function searchProfessionals(
+  params: ProfessionalSearchParams
+): Promise<ProfessionalCardData[]> {
+  const where = await buildWhere(params);
 
   const profiles = await prisma.professionalProfile.findMany({
     where,
@@ -92,44 +175,11 @@ export async function searchProfessionals(
     take: 60,
   });
 
-  let results: ProfessionalCardData[] = profiles.map((p) => {
-    const dist =
-      params.lat != null && params.lng != null && p.latitude != null && p.longitude != null
-        ? distanceKm(params.lat, params.lng, p.latitude, p.longitude)
-        : null;
-    return {
-      id: p.id,
-      name: p.user.name,
-      bio: p.bio,
-      county: p.county,
-      town: p.town,
-      isOnline: p.isOnline,
-      verified: p.verified,
-      ratingAvg: p.ratingAvg,
-      ratingCount: p.ratingCount,
-      categories: p.categories.map((c) => c.category.name),
-      distanceKm: dist,
-      experienceYears: p.experienceYears,
-      availabilityType: p.availabilityType,
-    };
-  });
+  let results: ProfessionalCardData[] = profiles.map((p) => toCardData(p, params));
 
   if (params.maxDistanceKm != null) {
     results = results.filter((r) => r.distanceKm != null && r.distanceKm <= params.maxDistanceKm!);
   }
 
-  if (params.lat != null && params.lng != null) {
-    results = results.sort((a, b) => {
-      if (a.distanceKm == null) return 1;
-      if (b.distanceKm == null) return -1;
-      return a.distanceKm - b.distanceKm;
-    });
-  } else {
-    results = results.sort((a, b) => {
-      if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
-      return b.ratingAvg - a.ratingAvg;
-    });
-  }
-
-  return results;
+  return sortResults(results, params);
 }

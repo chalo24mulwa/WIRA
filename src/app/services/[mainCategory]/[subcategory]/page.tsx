@@ -13,8 +13,11 @@ export async function generateMetadata({
   return {
     title: result.subcategory.name,
     description: `Browse ${result.subcategory.name} professions on WIRRA — real, verified professionals across Kenya.`,
+    alternates: { canonical: `/services/${result.mainCategory.slug}/${result.subcategory.slug}` },
   };
 }
+
+export const revalidate = 3600;
 
 export default async function SubcategoryPage({
   params,

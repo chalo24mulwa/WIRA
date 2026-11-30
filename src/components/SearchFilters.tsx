@@ -65,6 +65,7 @@ export function SearchFilters({
       if (value) params.set(key, value);
       else params.delete(key);
     };
+    params.delete("page"); // any filter change starts back at page 1
     set("categoryId", categoryId);
     set("specializationId", specializationId);
     set("county", county);
