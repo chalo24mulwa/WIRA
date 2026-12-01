@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!user.emailVerifiedAt || !user.phoneVerifiedAt) {
+  if (!user.emailVerifiedAt && !user.phoneVerifiedAt) {
     return NextResponse.json(
       {
         error: "Please verify your email and phone number to activate your account.",

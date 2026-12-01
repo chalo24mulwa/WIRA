@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
 import type { VerificationPurpose } from "@prisma/client";
 
@@ -10,27 +11,93 @@ function generateCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+const resendClient = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+
+export function isEmailDeliveryConfigured() {
+  return resendClient !== null;
+}
+
+export function isWhatsAppDeliveryConfigured() {
+  return Boolean(
+    process.env.WHATSAPP_ACCESS_TOKEN &&
+      process.env.WHATSAPP_PHONE_NUMBER_ID &&
+      process.env.WHATSAPP_TEMPLATE_NAME
+  );
+}
+
 /**
- * Dev-mode delivery: this project has no SMTP/SMS provider configured, so
- * "sending" a code just logs it server-side and returns it to the caller.
- * Swap these two functions for a real provider (e.g. Resend for email,
- * Africa's Talking/Twilio for SMS) without touching any calling code —
- * callers only ever see { sent: true }.
+ * Sends the code by email via Resend. Falls back to a server-side log (and
+ * tells the caller nothing was actually delivered) when RESEND_API_KEY isn't
+ * set, so local dev keeps working without any provider configured.
  */
-async function deliverEmailCode(email: string, code: string) {
-  console.log(`[dev-mode email] Verification code for ${email}: ${code}`);
+async function deliverEmailCode(email: string, code: string): Promise<boolean> {
+  if (!resendClient) {
+    console.log(`[dev-mode email] Verification code for ${email}: ${code}`);
+    return false;
+  }
+  await resendClient.emails.send({
+    from: process.env.EMAIL_FROM || "WIRRA <no-reply@wirra.co.ke>",
+    to: email,
+    subject: "Your WIRRA verification code",
+    text: `Your WIRRA verification code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes. If you didn't request this, you can ignore this email.`,
+    html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+      <h2 style="color:#0f1e3d">Your WIRRA verification code</h2>
+      <p style="font-size:28px;font-weight:700;letter-spacing:4px;color:#0f1e3d">${code}</p>
+      <p style="color:#555">This code expires in ${CODE_TTL_MINUTES} minutes. If you didn't request this, you can ignore this email.</p>
+    </div>`,
+  });
+  return true;
 }
 
-async function deliverSmsCode(phone: string, code: string) {
-  console.log(`[dev-mode sms] Verification code for ${phone}: ${code}`);
-}
+/**
+ * Sends the code over WhatsApp via Meta's Business Cloud API, using a
+ * pre-approved "Authentication" template whose body has a single {{1}}
+ * variable for the code (configure WHATSAPP_TEMPLATE_NAME to match whatever
+ * template you create and get approved in Meta Business Manager). Falls back
+ * to a server-side log when the integration isn't configured yet.
+ */
+async function deliverWhatsAppCode(phoneE164: string, code: string): Promise<boolean> {
+  if (!isWhatsAppDeliveryConfigured()) {
+    console.log(`[dev-mode whatsapp] Verification code for ${phoneE164}: ${code}`);
+    return false;
+  }
 
-const isDev = process.env.NODE_ENV !== "production";
+  const apiVersion = process.env.WHATSAPP_API_VERSION || "v21.0";
+  const to = phoneE164.replace(/^\+/, "");
+  const res = await fetch(
+    `https://graph.facebook.com/${apiVersion}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to,
+        type: "template",
+        template: {
+          name: process.env.WHATSAPP_TEMPLATE_NAME,
+          language: { code: process.env.WHATSAPP_TEMPLATE_LANG || "en_US" },
+          components: [{ type: "body", parameters: [{ type: "text", text: code }] }],
+        },
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`WhatsApp send failed (${res.status}): ${detail}`);
+  }
+  return true;
+}
 
 /**
  * Creates a fresh verification code for the given purpose, invalidating any
  * still-pending code of the same purpose for the same user first (so a user
- * who requests several codes can only ever use the latest one).
+ * who requests several codes can only ever use the latest one). Returns
+ * devCode only when nothing was actually delivered (provider not configured
+ * yet), so the UI can show an on-page fallback instead of silently failing.
  */
 export async function issueVerificationCode(
   userId: string,
@@ -63,14 +130,11 @@ export async function issueVerificationCode(
     },
   });
 
-  const channel = purpose === "PHONE_VERIFY" || purpose === "PHONE_CHANGE" ? "sms" : "email";
-  if (channel === "sms") {
-    await deliverSmsCode(target, code);
-  } else {
-    await deliverEmailCode(target, code);
-  }
+  const channel = purpose === "PHONE_VERIFY" || purpose === "PHONE_CHANGE" ? "whatsapp" : "email";
+  const delivered =
+    channel === "whatsapp" ? await deliverWhatsAppCode(target, code) : await deliverEmailCode(target, code);
 
-  return isDev ? { devCode: code } : {};
+  return delivered ? {} : { devCode: code };
 }
 
 export class VerificationError extends Error {

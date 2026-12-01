@@ -3,13 +3,15 @@ import { prisma } from "@/lib/prisma";
 import { handleApiError, ApiError } from "@/lib/require-session";
 import { googleSetPhoneSchema } from "@/lib/validators";
 import { normalizePhone } from "@/lib/phone";
-import { issueVerificationCode } from "@/lib/verification";
+import { setSessionCookie } from "@/lib/auth";
 
 /**
  * Collects the phone number for an account that was just created via Google
- * (which never provides one). No session exists yet, so this is scoped
+ * (which never provides one), then activates it — Google already vouches
+ * for the email, and verifying either channel is enough to log in, so no
+ * phone OTP is required here. No session exists yet, so this is scoped
  * tightly instead of trusting the userId alone: only an account that has a
- * googleId and no phoneVerifiedAt — i.e. is actually mid-onboarding — can be
+ * googleId and no phone yet — i.e. is actually mid-onboarding — can be
  * touched here, which rules out using this to tamper with an unrelated,
  * already-active account.
  */
@@ -22,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     const user = await prisma.user.findUnique({ where: { id: parsed.data.userId } });
-    if (!user || !user.googleId || user.phoneVerifiedAt) {
+    if (!user || !user.googleId || user.phone) {
       throw new ApiError("This account can't be set up here.", 403);
     }
 
@@ -34,14 +36,28 @@ export async function POST(request: Request) {
       throw new ApiError("An account with this phone number already exists.", 409);
     }
 
-    await prisma.user.update({
+    const updated = await prisma.user.update({
       where: { id: user.id },
       data: { phone: parsed.data.phone, phoneNormalized },
     });
 
-    const { devCode } = await issueVerificationCode(user.id, "PHONE_VERIFY", phoneNormalized);
+    await setSessionCookie({
+      userId: updated.id,
+      role: updated.role,
+      accountKind: updated.accountKind,
+      name: updated.name,
+      email: updated.email,
+    });
 
-    return NextResponse.json({ ok: true, devPhoneCode: devCode });
+    return NextResponse.json({
+      user: {
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        role: updated.role,
+        accountKind: updated.accountKind,
+      },
+    });
   } catch (error) {
     return handleApiError(error);
   }

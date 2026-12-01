@@ -22,14 +22,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Account not found." }, { status: 404 });
   }
 
+  const updates: { emailVerifiedAt?: Date; phoneVerifiedAt?: Date } = {};
+
   try {
-    if (!user.emailVerifiedAt) {
-      if (!emailCode) throw new VerificationError("Enter the email code.");
+    if (emailCode && !user.emailVerifiedAt) {
       await consumeVerificationCode(userId, "EMAIL_VERIFY", emailCode);
+      updates.emailVerifiedAt = new Date();
     }
-    if (!user.phoneVerifiedAt) {
-      if (!phoneCode) throw new VerificationError("Enter the phone code.");
+    if (phoneCode && !user.phoneVerifiedAt) {
       await consumeVerificationCode(userId, "PHONE_VERIFY", phoneCode);
+      updates.phoneVerifiedAt = new Date();
     }
   } catch (error) {
     if (error instanceof VerificationError) {
@@ -38,10 +40,15 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const updated = await prisma.user.update({
-    where: { id: userId },
-    data: { emailVerifiedAt: user.emailVerifiedAt ?? new Date(), phoneVerifiedAt: user.phoneVerifiedAt ?? new Date() },
-  });
+  // Verifying either channel is enough to activate the account — the other
+  // stays unverified (it's never auto-marked) and can be confirmed later.
+  if (Object.keys(updates).length === 0 && !user.emailVerifiedAt && !user.phoneVerifiedAt) {
+    return NextResponse.json({ error: "Enter the verification code." }, { status: 400 });
+  }
+
+  const updated = Object.keys(updates).length > 0
+    ? await prisma.user.update({ where: { id: userId }, data: updates })
+    : user;
 
   await markReferralEligible(updated.id);
 

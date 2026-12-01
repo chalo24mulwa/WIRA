@@ -28,15 +28,18 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const verifyAccountSchema = z.object({
-  userId: z.string().min(1),
-  // Both optional: a Google sign-up whose email Google already verified only
-  // ever needs to submit a phoneCode, so the route checks each one against
-  // whether that side of the account is already verified rather than
-  // requiring both unconditionally.
-  emailCode: z.string().length(6).optional(),
-  phoneCode: z.string().length(6).optional(),
-});
+export const verifyAccountSchema = z
+  .object({
+    userId: z.string().min(1),
+    // Verifying either channel is enough to activate the account — the
+    // customer picks one (email or WhatsApp) rather than confirming both.
+    emailCode: z.string().length(6).optional(),
+    phoneCode: z.string().length(6).optional(),
+  })
+  .refine((data) => data.emailCode || data.phoneCode, {
+    message: "Enter the verification code.",
+    path: ["emailCode"],
+  });
 
 export const resendCodeSchema = z.object({
   userId: z.string().min(1),

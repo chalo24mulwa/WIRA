@@ -35,16 +35,17 @@ export function CompleteSignupForm({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not save your phone number.");
 
-      try {
-        sessionStorage.setItem(`wira_dev_codes_${userId}`, JSON.stringify({ devPhoneCode: data.devPhoneCode }));
-      } catch {
-        // sessionStorage unavailable — the verify page just won't show a dev-mode hint
-      }
-
-      const verifyParams = new URLSearchParams({ userId, email, phone, needsEmailCode: "0" });
-      if (safeRedirect) verifyParams.set("redirect", safeRedirect);
-      if (label) verifyParams.set("label", label);
-      router.push(`/verify?${verifyParams.toString()}`);
+      const dest =
+        safeRedirect ??
+        (data.user.role === "ADMIN"
+          ? "/admin"
+          : data.user.role === "PROFESSIONAL"
+          ? "/dashboard/professional"
+          : data.user.role === "AFFILIATE"
+          ? "/dashboard/affiliate"
+          : "/dashboard/customer");
+      router.push(dest);
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save your phone number.");
       setLoading(false);
@@ -55,9 +56,15 @@ export function CompleteSignupForm({
     <div className="mx-auto w-full max-w-md">
       <h1 className="text-2xl font-bold text-navy">One more step</h1>
       <p className="mt-1 text-sm text-navy/60">
-        You signed up with Google as <strong>{email}</strong>. WIRRA requires one phone number per
-        account — add yours and we&apos;ll text you a code to confirm it.
+        You signed up with Google as <strong>{email}</strong>. WIRRA asks every account for one
+        phone number — add yours below to finish setting up your account.
       </p>
+      {label && (
+        <p className="mt-4 rounded-xl bg-navy/5 px-4 py-2.5 text-sm text-navy/70">
+          Once you&apos;re done, we&apos;ll take you straight to professionals matching &quot;{label}
+          &quot;.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
@@ -81,7 +88,7 @@ export function CompleteSignupForm({
           disabled={loading}
           className="w-full rounded-xl wira-gradient-cta py-3 text-sm font-semibold text-navy shadow-sm hover:opacity-90 transition-opacity disabled:opacity-60"
         >
-          {loading ? "Sending code…" : "Send verification code"}
+          {loading ? "Saving…" : "Finish signing up"}
         </button>
       </form>
     </div>

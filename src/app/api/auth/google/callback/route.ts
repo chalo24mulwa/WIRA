@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { setSessionCookie, hashPassword } from "@/lib/auth";
 import { PLAN_DETAILS } from "@/lib/constants";
-import { issueVerificationCode } from "@/lib/verification";
 import { attributeReferralIfPresent } from "@/lib/affiliate";
 import {
   GOOGLE_STATE_COOKIE,
@@ -75,29 +74,9 @@ export async function GET(request: Request) {
 
     const redirectTarget = safeRedirectPath(state.redirect);
 
-    if (!updated.phoneVerifiedAt) {
-      if (!updated.phone) {
-        const completeUrl = new URL("/complete-signup", origin);
-        completeUrl.searchParams.set("userId", updated.id);
-        completeUrl.searchParams.set("email", updated.email);
-        if (redirectTarget) completeUrl.searchParams.set("redirect", redirectTarget);
-        if (state.label) completeUrl.searchParams.set("label", state.label);
-        return clearStateCookie(NextResponse.redirect(completeUrl));
-      }
-      const { devCode } = await issueVerificationCode(updated.id, "PHONE_VERIFY", updated.phoneNormalized!).catch(
-        () => ({ devCode: undefined })
-      );
-      const verifyUrl = new URL("/verify", origin);
-      verifyUrl.searchParams.set("userId", updated.id);
-      verifyUrl.searchParams.set("email", updated.email);
-      verifyUrl.searchParams.set("phone", updated.phone);
-      verifyUrl.searchParams.set("needsEmailCode", "0");
-      if (devCode) verifyUrl.searchParams.set("devPhoneCode", devCode);
-      if (redirectTarget) verifyUrl.searchParams.set("redirect", redirectTarget);
-      if (state.label) verifyUrl.searchParams.set("label", state.label);
-      return clearStateCookie(NextResponse.redirect(verifyUrl));
-    }
-
+    // Google already vouches for the email, and verifying either channel is
+    // enough to activate an account, so an existing user can log in
+    // directly here regardless of phone verification status.
     await setSessionCookie({
       userId: updated.id,
       role: updated.role,
@@ -118,9 +97,10 @@ export async function GET(request: Request) {
     return clearStateCookie(NextResponse.redirect(new URL(dest, origin)));
   }
 
-  // Brand-new account. Google only vouches for the email, so phone — the
-  // same one-per-account anti-fraud check every other signup goes through —
-  // still has to be collected and verified before this account can log in.
+  // Brand-new account. Google only vouches for the email; WIRRA still wants
+  // a phone number on file (collected, deduped against the unique
+  // phoneNormalized constraint, but not OTP-verified) before the account is
+  // usable, so this always routes to /complete-signup next.
   const user = await prisma.user.create({
     data: {
       name: identity.name,

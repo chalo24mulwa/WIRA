@@ -85,17 +85,18 @@ export async function POST(request: Request) {
     });
   }
 
+  // Only the email code is sent up front — it's the channel that's always
+  // deliverable. The verify page lets the customer switch to WhatsApp
+  // instead (if configured) without a phone code ever having been issued.
   const emailCode = await issueVerificationCode(user.id, "EMAIL_VERIFY", email);
-  const phoneCode = await issueVerificationCode(user.id, "PHONE_VERIFY", phoneNormalized!);
 
-  // No session cookie yet — the account is created but inactive until both
-  // the email and phone verification codes are confirmed via /api/auth/verify.
+  // No session cookie yet — the account is created but inactive until one
+  // verification code (email or WhatsApp) is confirmed via /api/auth/verify.
   return NextResponse.json({
     requiresVerification: true,
     userId: user.id,
     email: user.email,
     phone: user.phone,
     devEmailCode: emailCode.devCode,
-    devPhoneCode: phoneCode.devCode,
   });
 }

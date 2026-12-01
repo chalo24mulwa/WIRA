@@ -77,7 +77,6 @@ export async function POST(request: Request) {
   });
 
   const emailCode = await issueVerificationCode(user.id, "EMAIL_VERIFY", email);
-  const phoneCode = await issueVerificationCode(user.id, "PHONE_VERIFY", phoneNormalized!);
 
   return NextResponse.json({
     requiresVerification: true,
@@ -85,6 +84,5 @@ export async function POST(request: Request) {
     email: user.email,
     phone: user.phone,
     devEmailCode: emailCode.devCode,
-    devPhoneCode: phoneCode.devCode,
   });
 }

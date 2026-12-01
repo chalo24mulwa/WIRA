@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MailCheck, MessageSquareText } from "lucide-react";
+import { MailCheck, MessageCircle } from "lucide-react";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
-function readStashedDevCodes(userId: string): { devEmailCode: string | null; devPhoneCode: string | null } {
-  if (typeof window === "undefined") return { devEmailCode: null, devPhoneCode: null };
+type Channel = "EMAIL_VERIFY" | "PHONE_VERIFY";
+
+function readStashedDevEmailCode(userId: string): string | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(`wira_dev_codes_${userId}`);
-    if (!raw) return { devEmailCode: null, devPhoneCode: null };
+    if (!raw) return null;
     sessionStorage.removeItem(`wira_dev_codes_${userId}`);
     const parsed = JSON.parse(raw);
-    return { devEmailCode: parsed.devEmailCode ?? null, devPhoneCode: parsed.devPhoneCode ?? null };
+    return parsed.devEmailCode ?? null;
   } catch {
-    return { devEmailCode: null, devPhoneCode: null };
+    return null;
   }
 }
 
@@ -22,55 +24,78 @@ export function VerifyAccountForm({
   userId,
   email,
   phone,
-  needsEmailCode = true,
-  initialDevPhoneCode,
+  whatsappAvailable,
   redirect,
   label,
 }: {
   userId: string;
   email?: string;
   phone?: string;
-  needsEmailCode?: boolean;
-  initialDevPhoneCode?: string;
+  whatsappAvailable: boolean;
   redirect?: string;
   label?: string;
 }) {
   const router = useRouter();
   const safeRedirect = safeRedirectPath(redirect);
-  const [emailCode, setEmailCode] = useState("");
-  const [phoneCode, setPhoneCode] = useState("");
-  const [stashedCodes, setStashedCodes] = useState(() => {
-    const stashed = readStashedDevCodes(userId);
-    return { ...stashed, devPhoneCode: stashed.devPhoneCode ?? initialDevPhoneCode ?? null };
-  });
-  const devEmailCode = stashedCodes.devEmailCode;
-  const devPhoneCode = stashedCodes.devPhoneCode;
-  const setDevEmailCode = (value: string | null) => setStashedCodes((prev) => ({ ...prev, devEmailCode: value }));
-  const setDevPhoneCode = (value: string | null) => setStashedCodes((prev) => ({ ...prev, devPhoneCode: value }));
+  const [channel, setChannel] = useState<Channel>("EMAIL_VERIFY");
+  const [code, setCode] = useState("");
+  const [devEmailCode, setDevEmailCode] = useState<string | null>(() => readStashedDevEmailCode(userId));
+  const [devPhoneCode, setDevPhoneCode] = useState<string | null>(null);
+  const devCode = channel === "EMAIL_VERIFY" ? devEmailCode : devPhoneCode;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [resending, setResending] = useState<"EMAIL_VERIFY" | "PHONE_VERIFY" | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const [switchMessage, setSwitchMessage] = useState("");
+  const [resending, setResending] = useState(false);
   const [resendMessage, setResendMessage] = useState("");
 
-  async function handleResend(purpose: "EMAIL_VERIFY" | "PHONE_VERIFY") {
-    setResendMessage("");
+  async function switchChannel(target: Channel) {
+    setSwitchMessage("");
     setError("");
-    setResending(purpose);
+    setSwitching(true);
     try {
       const res = await fetch("/api/auth/resend-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, purpose }),
+        body: JSON.stringify({ userId, purpose: target }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not send the code.");
+      if (target === "PHONE_VERIFY") setDevPhoneCode(data.devCode ?? null);
+      else setDevEmailCode(data.devCode ?? null);
+      setChannel(target);
+      setCode("");
+      setSwitchMessage(
+        target === "PHONE_VERIFY"
+          ? `A new code has been sent to your WhatsApp${phone ? ` (${phone})` : ""}.`
+          : `A new code has been sent to your email${email ? ` (${email})` : ""}.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the code.");
+    } finally {
+      setSwitching(false);
+    }
+  }
+
+  async function handleResend() {
+    setResendMessage("");
+    setError("");
+    setResending(true);
+    try {
+      const res = await fetch("/api/auth/resend-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, purpose: channel }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not resend code.");
-      if (purpose === "EMAIL_VERIFY") setDevEmailCode(data.devCode ?? null);
-      else setDevPhoneCode(data.devCode ?? null);
+      if (channel === "PHONE_VERIFY") setDevPhoneCode(data.devCode ?? null);
+      else setDevEmailCode(data.devCode ?? null);
       setResendMessage("A new code has been sent.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not resend code.");
     } finally {
-      setResending(null);
+      setResending(false);
     }
   }
 
@@ -84,8 +109,8 @@ export function VerifyAccountForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId,
-          emailCode: needsEmailCode ? emailCode : undefined,
-          phoneCode,
+          emailCode: channel === "EMAIL_VERIFY" ? code : undefined,
+          phoneCode: channel === "PHONE_VERIFY" ? code : undefined,
         }),
       });
       const data = await res.json();
@@ -111,9 +136,9 @@ export function VerifyAccountForm({
     <div className="mx-auto w-full max-w-md">
       <h1 className="text-2xl font-bold text-navy">Verify your account</h1>
       <p className="mt-1 text-sm text-navy/60">
-        {needsEmailCode
-          ? `Enter the 6-digit codes we sent to your email${email ? ` (${email})` : ""} and phone${phone ? ` (${phone})` : ""} to activate your account.`
-          : `Your email is already verified. Enter the 6-digit code we texted to your phone${phone ? ` (${phone})` : ""} to activate your account.`}
+        {channel === "EMAIL_VERIFY"
+          ? `Enter the 6-digit code we sent to your email${email ? ` (${email})` : ""} to activate your account.`
+          : `Enter the 6-digit code we sent to your WhatsApp${phone ? ` (${phone})` : ""} to activate your account.`}
       </p>
       {safeRedirect && (
         <p className="mt-3 rounded-xl bg-navy/5 px-4 py-2.5 text-sm text-navy/70">
@@ -124,67 +149,45 @@ export function VerifyAccountForm({
       )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        {needsEmailCode && (
-          <div>
-            <label className="mb-1 flex items-center gap-1.5 text-sm font-medium text-navy">
-              <MailCheck size={15} /> Email code
-            </label>
-            <input
-              required
-              inputMode="numeric"
-              maxLength={6}
-              value={emailCode}
-              onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))}
-              className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-center text-lg tracking-[0.3em] outline-none focus:border-orange"
-              placeholder="123456"
-            />
-            {devEmailCode && (
-              <p className="mt-1 text-xs text-amber-700">
-                Development mode (no email provider configured) — your code is{" "}
-                <strong>{devEmailCode}</strong>.
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={() => handleResend("EMAIL_VERIFY")}
-              disabled={resending === "EMAIL_VERIFY"}
-              className="mt-1 text-xs font-semibold text-orange hover:underline disabled:opacity-60"
-            >
-              {resending === "EMAIL_VERIFY" ? "Sending…" : "Resend email code"}
-            </button>
-          </div>
-        )}
-
         <div>
           <label className="mb-1 flex items-center gap-1.5 text-sm font-medium text-navy">
-            <MessageSquareText size={15} /> Phone (SMS) code
+            {channel === "EMAIL_VERIFY" ? (
+              <>
+                <MailCheck size={15} /> Email code
+              </>
+            ) : (
+              <>
+                <MessageCircle size={15} /> WhatsApp code
+              </>
+            )}
           </label>
           <input
             required
             inputMode="numeric"
             maxLength={6}
-            value={phoneCode}
-            onChange={(e) => setPhoneCode(e.target.value.replace(/\D/g, ""))}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
             className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-center text-lg tracking-[0.3em] outline-none focus:border-orange"
             placeholder="123456"
           />
-          {devPhoneCode && (
+          {devCode && (
             <p className="mt-1 text-xs text-amber-700">
-              Development mode (no SMS provider configured) — your code is{" "}
-              <strong>{devPhoneCode}</strong>.
+              Development mode (no {channel === "EMAIL_VERIFY" ? "email" : "WhatsApp"} provider configured) — your
+              code is <strong>{devCode}</strong>.
             </p>
           )}
           <button
             type="button"
-            onClick={() => handleResend("PHONE_VERIFY")}
-            disabled={resending === "PHONE_VERIFY"}
+            onClick={handleResend}
+            disabled={resending}
             className="mt-1 text-xs font-semibold text-orange hover:underline disabled:opacity-60"
           >
-            {resending === "PHONE_VERIFY" ? "Sending…" : "Resend SMS code"}
+            {resending ? "Sending…" : "Resend code"}
           </button>
         </div>
 
         {resendMessage && <p className="text-sm text-green-600">{resendMessage}</p>}
+        {switchMessage && <p className="text-sm text-green-600">{switchMessage}</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button
@@ -195,6 +198,21 @@ export function VerifyAccountForm({
           {loading ? "Verifying…" : "Verify & activate account"}
         </button>
       </form>
+
+      {whatsappAvailable && phone && (
+        <button
+          type="button"
+          onClick={() => switchChannel(channel === "EMAIL_VERIFY" ? "PHONE_VERIFY" : "EMAIL_VERIFY")}
+          disabled={switching}
+          className="mt-4 w-full text-center text-sm font-semibold text-navy/60 hover:text-orange disabled:opacity-60"
+        >
+          {switching
+            ? "Sending…"
+            : channel === "EMAIL_VERIFY"
+            ? `Didn't get the email? Send the code to WhatsApp instead (${phone})`
+            : `Prefer email instead? Send the code to ${email}`}
+        </button>
+      )}
     </div>
   );
 }

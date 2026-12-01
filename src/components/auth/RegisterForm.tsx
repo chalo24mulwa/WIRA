@@ -90,10 +90,7 @@ export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
         return;
       }
       try {
-        sessionStorage.setItem(
-          `wira_dev_codes_${data.userId}`,
-          JSON.stringify({ devEmailCode: data.devEmailCode, devPhoneCode: data.devPhoneCode })
-        );
+        sessionStorage.setItem(`wira_dev_codes_${data.userId}`, JSON.stringify({ devEmailCode: data.devEmailCode }));
       } catch {
         // sessionStorage unavailable — the verify page just won't show a dev-mode hint
       }
