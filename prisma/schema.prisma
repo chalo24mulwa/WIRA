@@ -236,35 +236,38 @@ model WalletTransaction {
 }
 
 model HiringRequest {
-  id                     String              @id @default(cuid())
-  employerId             String
-  employer               User                @relation(fields: [employerId], references: [id])
-  employmentType         EmploymentType
-  jobTitle               String
-  jobDescription         String
-  numberRequired         Int                 @default(1)
-  workLocationCounty     String
-  workLocationTown       String?
-  workLocationCountyId   String?
-  workLocationCountyRef  County?             @relation("HiringWorkCounty", fields: [workLocationCountyId], references: [id])
-  workLocationTownId     String?
-  workLocationTownRef    Town?               @relation("HiringWorkTown", fields: [workLocationTownId], references: [id])
-  salaryOrPayment        String
-  workingHours           String?
-  startDate              DateTime?
-  contractDurationDays   Int?
-  requiredQualifications String?
-  additionalInstructions String?
-  status                 HiringRequestStatus @default(SENT)
-  feeAmount              Int
-  chargeProcessed        Boolean             @default(false)
-  createdAt              DateTime            @default(now())
-  updatedAt              DateTime            @updatedAt
+  id                          String              @id @default(cuid())
+  employerId                  String
+  employer                    User                @relation(fields: [employerId], references: [id])
+  employmentType              EmploymentType
+  jobTitle                    String
+  jobDescription              String
+  numberRequired              Int                 @default(1)
+  workLocationCounty          String
+  workLocationTown            String?
+  workLocationCountyId        String?
+  workLocationCountyRef       County?             @relation("HiringWorkCounty", fields: [workLocationCountyId], references: [id])
+  workLocationConstituencyId  String?
+  workLocationConstituencyRef Constituency?       @relation("HiringWorkConstituency", fields: [workLocationConstituencyId], references: [id])
+  workLocationTownId          String?
+  workLocationTownRef         Town?               @relation("HiringWorkTown", fields: [workLocationTownId], references: [id])
+  salaryOrPayment             String
+  workingHours                String?
+  startDate                   DateTime?
+  contractDurationDays        Int?
+  requiredQualifications      String?
+  additionalInstructions      String?
+  status                      HiringRequestStatus @default(SENT)
+  feeAmount                   Int
+  chargeProcessed             Boolean             @default(false)
+  createdAt                   DateTime            @default(now())
+  updatedAt                   DateTime            @updatedAt
 
   recipients    HiringRequestRecipient[]
   conversations Conversation[]
 
   @@index([workLocationCountyId])
+  @@index([workLocationConstituencyId])
   @@index([workLocationTownId])
 }
 
@@ -407,6 +410,7 @@ model County {
   latitude  Float?
   longitude Float?
 
+  constituencies       Constituency[]
   towns                Town[]
   professionalProfiles ProfessionalProfile[]
   serviceRequests      ServiceRequest[]
@@ -414,14 +418,40 @@ model County {
   serviceAreas         ProfessionalServiceArea[]
 }
 
-model Town {
-  id        String @id @default(cuid())
+/**
+ * Kenya's 290 real parliamentary constituencies — a fixed administrative
+ * tier between County and Town. Deliberately not sub-counties or wards
+ * (those are different, more granular boundaries the product spec asked us
+ * not to conflate with this).
+ */
+model Constituency {
+  id        String   @id @default(cuid())
   countyId  String
-  county    County @relation(fields: [countyId], references: [id])
+  county    County   @relation(fields: [countyId], references: [id])
   name      String
   slug      String
-  latitude  Float?
-  longitude Float?
+  createdAt DateTime @default(now())
+
+  towns                Town[]
+  professionalProfiles ProfessionalProfile[]
+  serviceRequests      ServiceRequest[]
+  hiringRequests       HiringRequest[]           @relation("HiringWorkConstituency")
+  serviceAreas         ProfessionalServiceArea[]
+
+  @@unique([countyId, slug])
+  @@index([countyId])
+}
+
+model Town {
+  id             String        @id @default(cuid())
+  countyId       String
+  county         County        @relation(fields: [countyId], references: [id])
+  constituencyId String?
+  constituency   Constituency? @relation(fields: [constituencyId], references: [id])
+  name           String
+  slug           String
+  latitude       Float?
+  longitude      Float?
 
   neighbourhoods       Neighbourhood[]
   professionalProfiles ProfessionalProfile[]
@@ -431,6 +461,7 @@ model Town {
 
   @@unique([countyId, slug])
   @@index([countyId])
+  @@index([constituencyId])
 }
 
 model Neighbourhood {
@@ -470,6 +501,8 @@ model ProfessionalProfile {
   longitude        Float?
   countyId         String?
   countyRef        County?           @relation(fields: [countyId], references: [id])
+  constituencyId   String?
+  constituencyRef  Constituency?     @relation(fields: [constituencyId], references: [id])
   townId           String?
   townRef          Town?             @relation(fields: [townId], references: [id])
   neighbourhoodId  String?
@@ -501,6 +534,7 @@ model ProfessionalProfile {
   serviceAreas      ProfessionalServiceArea[]
 
   @@index([countyId])
+  @@index([constituencyId])
   @@index([townId])
 }
 
@@ -510,6 +544,8 @@ model ProfessionalServiceArea {
   professional   ProfessionalProfile @relation(fields: [professionalId], references: [id])
   countyId       String
   county         County              @relation(fields: [countyId], references: [id])
+  constituencyId String?
+  constituency   Constituency?       @relation(fields: [constituencyId], references: [id])
   townId         String?
   town           Town?               @relation(fields: [townId], references: [id])
   createdAt      DateTime            @default(now())
@@ -577,32 +613,35 @@ model PortfolioPhoto {
 }
 
 model ServiceRequest {
-  id           String          @id @default(cuid())
-  customerId   String
-  customer     User            @relation(fields: [customerId], references: [id])
-  categoryId   String
-  category     ServiceCategory @relation(fields: [categoryId], references: [id])
-  description  String
-  photoUrls    String          @default("[]")
-  county       String
-  town         String?
-  latitude     Float?
-  longitude    Float?
-  countyId     String?
-  countyRef    County?         @relation(fields: [countyId], references: [id])
-  townId       String?
-  townRef      Town?           @relation(fields: [townId], references: [id])
-  budgetAmount Float?
-  budgetMethod PricingMethod?
-  status       RequestStatus   @default(OPEN)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  id              String          @id @default(cuid())
+  customerId      String
+  customer        User            @relation(fields: [customerId], references: [id])
+  categoryId      String
+  category        ServiceCategory @relation(fields: [categoryId], references: [id])
+  description     String
+  photoUrls       String          @default("[]")
+  county          String
+  town            String?
+  latitude        Float?
+  longitude       Float?
+  countyId        String?
+  countyRef       County?         @relation(fields: [countyId], references: [id])
+  constituencyId  String?
+  constituencyRef Constituency?   @relation(fields: [constituencyId], references: [id])
+  townId          String?
+  townRef         Town?           @relation(fields: [townId], references: [id])
+  budgetAmount    Float?
+  budgetMethod    PricingMethod?
+  status          RequestStatus   @default(OPEN)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   quotations Quotation[]
   booking    Booking?
   dismissals RequestDismissal[]
 
   @@index([countyId])
+  @@index([constituencyId])
   @@index([townId])
 }
 

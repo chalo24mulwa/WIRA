@@ -19,7 +19,12 @@ export default async function CompleteSignupPage({ searchParams }: PageProps<"/c
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-      <CompleteSignupForm userId={userId} email={email} />
+      <CompleteSignupForm
+        userId={userId}
+        email={email}
+        redirect={first(params.redirect)}
+        label={first(params.label)}
+      />
     </div>
   );
 }

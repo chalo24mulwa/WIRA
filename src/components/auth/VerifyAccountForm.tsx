@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MailCheck, MessageSquareText } from "lucide-react";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 function readStashedDevCodes(userId: string): { devEmailCode: string | null; devPhoneCode: string | null } {
   if (typeof window === "undefined") return { devEmailCode: null, devPhoneCode: null };
@@ -23,14 +24,19 @@ export function VerifyAccountForm({
   phone,
   needsEmailCode = true,
   initialDevPhoneCode,
+  redirect,
+  label,
 }: {
   userId: string;
   email?: string;
   phone?: string;
   needsEmailCode?: boolean;
   initialDevPhoneCode?: string;
+  redirect?: string;
+  label?: string;
 }) {
   const router = useRouter();
+  const safeRedirect = safeRedirectPath(redirect);
   const [emailCode, setEmailCode] = useState("");
   const [phoneCode, setPhoneCode] = useState("");
   const [stashedCodes, setStashedCodes] = useState(() => {
@@ -85,13 +91,14 @@ export function VerifyAccountForm({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not verify your account.");
       const dest =
-        data.user.role === "ADMIN"
+        safeRedirect ??
+        (data.user.role === "ADMIN"
           ? "/admin"
           : data.user.role === "PROFESSIONAL"
           ? "/dashboard/professional"
           : data.user.role === "AFFILIATE"
           ? "/dashboard/affiliate"
-          : "/dashboard/customer";
+          : "/dashboard/customer");
       router.push(dest);
       router.refresh();
     } catch (err) {
@@ -108,6 +115,13 @@ export function VerifyAccountForm({
           ? `Enter the 6-digit codes we sent to your email${email ? ` (${email})` : ""} and phone${phone ? ` (${phone})` : ""} to activate your account.`
           : `Your email is already verified. Enter the 6-digit code we texted to your phone${phone ? ` (${phone})` : ""} to activate your account.`}
       </p>
+      {safeRedirect && (
+        <p className="mt-3 rounded-xl bg-navy/5 px-4 py-2.5 text-sm text-navy/70">
+          {label
+            ? `Once verified, we'll take you straight to professionals matching "${label}".`
+            : "Once verified, we'll take you straight to your matching professionals."}
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         {needsEmailCode && (

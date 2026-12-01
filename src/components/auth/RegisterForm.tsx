@@ -1,12 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { Briefcase, Building2, User, Users } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import { KENYA_COUNTY_NAMES } from "@/lib/kenya-locations";
 import { PasswordInput } from "@/components/PasswordInput";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type Role = "CUSTOMER" | "PROFESSIONAL";
 type AccountKind = "INDIVIDUAL" | "COMPANY";
@@ -40,6 +41,13 @@ const ACCOUNT_KIND_COPY: Record<Role, Record<AccountKind, { icon: typeof User; t
 
 export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = safeRedirectPath(searchParams.get("redirect"));
+  const label = searchParams.get("label");
+  const authParams = new URLSearchParams();
+  if (redirect) authParams.set("redirect", redirect);
+  if (label) authParams.set("label", label);
+  const authQuery = authParams.toString();
   const [role, setRole] = useState<Role>(defaultRole);
   const [accountKind, setAccountKind] = useState<AccountKind>("INDIVIDUAL");
   const [name, setName] = useState("");
@@ -89,9 +97,15 @@ export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
       } catch {
         // sessionStorage unavailable — the verify page just won't show a dev-mode hint
       }
-      router.push(
-        `/verify?userId=${encodeURIComponent(data.userId)}&email=${encodeURIComponent(data.email)}&phone=${encodeURIComponent(data.phone ?? "")}`
-      );
+      const verifyParams = new URLSearchParams({
+        userId: data.userId,
+        email: data.email,
+        phone: data.phone ?? "",
+      });
+      if (authQuery) {
+        for (const [key, value] of authParams) verifyParams.set(key, value);
+      }
+      router.push(`/verify?${verifyParams.toString()}`);
     } catch {
       setError("Network error. Please try again.");
       setLoading(false);
@@ -104,6 +118,13 @@ export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
       <p className="mt-1 text-sm text-navy/60">
         Join Kenya&apos;s trusted professional services marketplace.
       </p>
+      {redirect && (
+        <p className="mt-4 rounded-xl bg-navy/5 px-4 py-2.5 text-sm text-navy/70">
+          {label
+            ? `Create an account to view professionals matching "${label}".`
+            : "Create an account to view matching professionals."}
+        </p>
+      )}
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <button
@@ -166,7 +187,7 @@ export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
       {accountKind === "INDIVIDUAL" && (
         <>
           <div className="mt-6">
-            <GoogleButton mode="register" role={role} />
+            <GoogleButton mode="register" role={role} redirect={redirect} label={label} />
           </div>
           <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-navy/30">
             <span className="h-px flex-1 bg-black/10" />
@@ -238,7 +259,7 @@ export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
             className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
           >
             <option value="">Select your county</option>
-            {KENYAN_COUNTIES.map((c) => (
+            {KENYA_COUNTY_NAMES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -270,7 +291,10 @@ export function RegisterForm({ defaultRole }: { defaultRole: Role }) {
 
       <p className="mt-6 text-center text-sm text-navy/60">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-orange hover:underline">
+        <Link
+          href={authQuery ? `/login?${authQuery}` : "/login"}
+          className="font-semibold text-orange hover:underline"
+        >
           Log in
         </Link>
       </p>

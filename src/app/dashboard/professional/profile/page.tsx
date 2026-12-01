@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getFullTaxonomyTree } from "@/lib/directory";
+import { getFullTaxonomyTree, getFullLocationTree } from "@/lib/directory";
 import { ProfessionalProfileForm } from "@/components/dashboard/ProfessionalProfileForm";
 
 export default async function ProfessionalProfilePage() {
@@ -10,7 +10,7 @@ export default async function ProfessionalProfilePage() {
 
   const [mainCategories, counties, profile] = await Promise.all([
     getFullTaxonomyTree(),
-    prisma.county.findMany({ orderBy: { name: "asc" }, include: { towns: { orderBy: { name: "asc" } } } }),
+    getFullLocationTree(),
     prisma.professionalProfile.findUnique({
       where: { userId: session.userId },
       include: {

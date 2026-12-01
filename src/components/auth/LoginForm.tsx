@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { PasswordInput } from "@/components/PasswordInput";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
   not_configured: "Google sign-in isn't set up on this site yet. Please log in with your email instead.",
@@ -19,6 +20,12 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const googleError = searchParams.get("googleError");
   const resetDone = searchParams.get("reset") === "success";
+  const redirect = safeRedirectPath(searchParams.get("redirect"));
+  const label = searchParams.get("label");
+  const authParams = new URLSearchParams();
+  if (redirect) authParams.set("redirect", redirect);
+  if (label) authParams.set("label", label);
+  const authQuery = authParams.toString();
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -37,7 +44,11 @@ export function LoginForm() {
       const data = await res.json();
       if (!res.ok) {
         if (data.requiresVerification && data.userId) {
-          router.push(`/verify?userId=${encodeURIComponent(data.userId)}&email=${encodeURIComponent(email)}`);
+          const verifyParams = new URLSearchParams({ userId: data.userId, email });
+          if (authQuery) {
+            for (const [key, value] of authParams) verifyParams.set(key, value);
+          }
+          router.push(`/verify?${verifyParams.toString()}`);
           return;
         }
         setError(data.error ?? "Something went wrong.");
@@ -45,13 +56,14 @@ export function LoginForm() {
         return;
       }
       const dest =
-        data.user.role === "ADMIN"
+        redirect ??
+        (data.user.role === "ADMIN"
           ? "/admin"
           : data.user.role === "PROFESSIONAL"
           ? "/dashboard/professional"
           : data.user.role === "AFFILIATE"
           ? "/dashboard/affiliate"
-          : "/dashboard/customer";
+          : "/dashboard/customer");
       router.push(dest);
       router.refresh();
     } catch {
@@ -65,6 +77,13 @@ export function LoginForm() {
       <h1 className="text-2xl font-bold text-navy">Welcome back</h1>
       <p className="mt-1 text-sm text-navy/60">Log in to your WIRRA account.</p>
 
+      {redirect && (
+        <p className="mt-4 rounded-xl bg-navy/5 px-4 py-2.5 text-sm text-navy/70">
+          {label
+            ? `Log in or create an account to view professionals matching "${label}".`
+            : "Log in or create an account to view matching professionals."}
+        </p>
+      )}
       {resetDone && (
         <p className="mt-4 rounded-xl bg-green-50 px-4 py-2.5 text-sm text-green-700">
           Your password has been reset. Log in with your new password.
@@ -77,7 +96,7 @@ export function LoginForm() {
       )}
 
       <div className="mt-6">
-        <GoogleButton mode="login" />
+        <GoogleButton mode="login" redirect={redirect} label={label} />
       </div>
       <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-navy/30">
         <span className="h-px flex-1 bg-black/10" />
@@ -126,7 +145,10 @@ export function LoginForm() {
 
       <p className="mt-6 text-center text-sm text-navy/60">
         Don&apos;t have an account?{" "}
-        <Link href="/register" className="font-semibold text-orange hover:underline">
+        <Link
+          href={authQuery ? `/register?${authQuery}` : "/register"}
+          className="font-semibold text-orange hover:underline"
+        >
           Register
         </Link>
       </p>

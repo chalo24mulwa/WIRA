@@ -26,6 +26,8 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
         phone={first(params.phone)}
         needsEmailCode={needsEmailCode}
         initialDevPhoneCode={first(params.devPhoneCode)}
+        redirect={first(params.redirect)}
+        label={first(params.label)}
       />
     </div>
   );

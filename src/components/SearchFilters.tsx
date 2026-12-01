@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LocateFixed, Search, SlidersHorizontal } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import { KENYA_COUNTY_NAMES } from "@/lib/kenya-locations";
 
 type Specialization = { id: string; name: string };
 type Category = { id: string; name: string; specializations: Specialization[] };
@@ -124,7 +124,7 @@ export function SearchFilters({
           className="rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
         >
           <option value="">Any location</option>
-          {KENYAN_COUNTIES.map((c) => (
+          {KENYA_COUNTY_NAMES.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>

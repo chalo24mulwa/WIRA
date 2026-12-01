@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LocateFixed, Search } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import { KENYA_COUNTY_NAMES } from "@/lib/kenya-locations";
 
 type Category = { id: string; name: string };
 
@@ -77,7 +77,7 @@ export function HomeSearchBar({ categories }: { categories: Category[] }) {
           className="flex-1 rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-navy outline-none focus:border-orange"
         >
           <option value="">Any location</option>
-          {KENYAN_COUNTIES.map((c) => (
+          {KENYA_COUNTY_NAMES.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>

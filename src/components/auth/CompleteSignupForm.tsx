@@ -3,9 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Phone } from "lucide-react";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
-export function CompleteSignupForm({ userId, email }: { userId: string; email: string }) {
+export function CompleteSignupForm({
+  userId,
+  email,
+  redirect,
+  label,
+}: {
+  userId: string;
+  email: string;
+  redirect?: string;
+  label?: string;
+}) {
   const router = useRouter();
+  const safeRedirect = safeRedirectPath(redirect);
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -29,9 +41,10 @@ export function CompleteSignupForm({ userId, email }: { userId: string; email: s
         // sessionStorage unavailable — the verify page just won't show a dev-mode hint
       }
 
-      router.push(
-        `/verify?userId=${encodeURIComponent(userId)}&email=${encodeURIComponent(email)}&phone=${encodeURIComponent(phone)}&needsEmailCode=0`
-      );
+      const verifyParams = new URLSearchParams({ userId, email, phone, needsEmailCode: "0" });
+      if (safeRedirect) verifyParams.set("redirect", safeRedirect);
+      if (label) verifyParams.set("label", label);
+      router.push(`/verify?${verifyParams.toString()}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save your phone number.");
       setLoading(false);

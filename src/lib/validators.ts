@@ -78,6 +78,9 @@ export const serviceRequestSchema = z.object({
   description: z.string().min(10, "Please describe the job in more detail").max(2000),
   county: z.string().min(2),
   town: z.string().optional().or(z.literal("")),
+  countyId: z.string().optional(),
+  constituencyId: z.string().optional(),
+  townId: z.string().optional(),
   latitude: z.number().optional(),
   longitude: z.number().optional(),
   photoUrls: z.array(z.string()).max(6).optional(),
@@ -94,6 +97,7 @@ export const quotationSchema = z.object({
 
 export const serviceAreaSchema = z.object({
   countyId: z.string().min(1),
+  constituencyId: z.string().optional(),
   townId: z.string().optional(),
 });
 
@@ -101,6 +105,9 @@ export const professionalProfileSchema = z.object({
   bio: z.string().max(2000).optional().or(z.literal("")),
   county: z.string().min(2),
   town: z.string().optional().or(z.literal("")),
+  countyId: z.string().optional(),
+  constituencyId: z.string().optional(),
+  townId: z.string().optional(),
   latitude: z.number().optional(),
   longitude: z.number().optional(),
   serviceRadiusKm: z.number().min(1).max(200).optional(),
@@ -154,8 +161,14 @@ export const countySchema = z.object({
   longitude: z.number().optional(),
 });
 
+export const constituencySchema = z.object({
+  countyId: z.string().min(1),
+  name: z.string().min(2).max(100),
+});
+
 export const townSchema = z.object({
   countyId: z.string().min(1),
+  constituencyId: z.string().optional(),
   name: z.string().min(2).max(100),
   latitude: z.number().optional(),
   longitude: z.number().optional(),
@@ -180,6 +193,9 @@ export const hiringRequestSchema = z.object({
   numberRequired: z.number().int().min(1).max(500),
   workLocationCounty: z.string().min(2),
   workLocationTown: z.string().max(100).optional().or(z.literal("")),
+  workLocationCountyId: z.string().optional(),
+  workLocationConstituencyId: z.string().optional(),
+  workLocationTownId: z.string().optional(),
   salaryOrPayment: z.string().min(1, "Enter the salary or agreed payment").max(200),
   workingHours: z.string().max(100).optional().or(z.literal("")),
   startDate: z.string().optional().or(z.literal("")),
@@ -195,6 +211,9 @@ export const agencyWorkerCreateSchema = z.object({
   phone: z.string().min(7).max(20).optional().or(z.literal("")),
   county: z.string().min(2),
   town: z.string().optional().or(z.literal("")),
+  countyId: z.string().optional(),
+  constituencyId: z.string().optional(),
+  townId: z.string().optional(),
   bio: z.string().max(2000).optional().or(z.literal("")),
   categoryIds: z.array(z.string()).min(1, "Select at least one category"),
   specializationIds: z.array(z.string()).optional(),

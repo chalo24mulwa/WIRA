@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Briefcase, X } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import { LocationCascadeSelect, type CascadeCounty, type LocationCascadeValue } from "@/components/LocationCascadeSelect";
 import { FundingPrompt } from "@/components/dashboard/FundingPrompt";
 import { HIRE_SELECTION_KEY } from "@/components/dashboard/HireBrowser";
 
@@ -21,7 +21,7 @@ function readSelectedIds(): string[] {
   }
 }
 
-export function HiringRequestForm() {
+export function HiringRequestForm({ counties }: { counties: CascadeCounty[] }) {
   const router = useRouter();
   const [ids] = useState<string[]>(readSelectedIds);
   const [loadingSelection, setLoadingSelection] = useState(ids.length > 0);
@@ -31,8 +31,7 @@ export function HiringRequestForm() {
   const [jobTitle, setJobTitle] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [numberRequired, setNumberRequired] = useState(1);
-  const [workLocationCounty, setWorkLocationCounty] = useState("");
-  const [workLocationTown, setWorkLocationTown] = useState("");
+  const [workLocation, setWorkLocation] = useState<LocationCascadeValue>({});
   const [salaryOrPayment, setSalaryOrPayment] = useState("");
   const [workingHours, setWorkingHours] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -77,8 +76,11 @@ export function HiringRequestForm() {
       jobTitle,
       jobDescription,
       numberRequired,
-      workLocationCounty,
-      workLocationTown,
+      workLocationCounty: workLocation.countyName,
+      workLocationTown: workLocation.townName || undefined,
+      workLocationCountyId: workLocation.countyId,
+      workLocationConstituencyId: workLocation.constituencyId,
+      workLocationTownId: workLocation.townId || undefined,
       salaryOrPayment,
       workingHours,
       startDate: startDate || undefined,
@@ -96,7 +98,7 @@ export function HiringRequestForm() {
       setError("Select at least one professional before continuing.");
       return;
     }
-    if (!jobTitle || !jobDescription || !workLocationCounty || !salaryOrPayment) {
+    if (!jobTitle || !jobDescription || !workLocation.countyId || !workLocation.constituencyId || !salaryOrPayment) {
       setError("Please fill in all required fields.");
       return;
     }
@@ -274,31 +276,9 @@ export function HiringRequestForm() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-navy">Work location — county</label>
-              <select
-                required
-                value={workLocationCounty}
-                onChange={(e) => setWorkLocationCounty(e.target.value)}
-                className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-              >
-                <option value="">Select county</option>
-                {KENYAN_COUNTIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium text-navy">Town / Area</label>
-              <input
-                value={workLocationTown}
-                onChange={(e) => setWorkLocationTown(e.target.value)}
-                className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-              />
-            </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-navy">Work location</label>
+            <LocationCascadeSelect counties={counties} value={workLocation} onChange={setWorkLocation} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -389,8 +369,9 @@ export function HiringRequestForm() {
             <div>
               <dt className="text-navy/50">Location</dt>
               <dd className="font-medium text-navy">
-                {workLocationTown ? `${workLocationTown}, ` : ""}
-                {workLocationCounty}
+                {[workLocation.townName, workLocation.constituencyName, workLocation.countyName]
+                  .filter(Boolean)
+                  .join(", ")}
               </dd>
             </div>
             {startDate && (

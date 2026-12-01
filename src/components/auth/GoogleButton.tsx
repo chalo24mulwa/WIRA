@@ -22,9 +22,21 @@ function GoogleMark() {
   );
 }
 
-export function GoogleButton({ mode, role }: { mode: "login" | "register"; role?: "CUSTOMER" | "PROFESSIONAL" }) {
+export function GoogleButton({
+  mode,
+  role,
+  redirect,
+  label,
+}: {
+  mode: "login" | "register";
+  role?: "CUSTOMER" | "PROFESSIONAL";
+  redirect?: string | null;
+  label?: string | null;
+}) {
   const params = new URLSearchParams({ mode });
   if (role) params.set("role", role);
+  if (redirect) params.set("redirect", redirect);
+  if (label) params.set("label", label);
 
   return (
     <a

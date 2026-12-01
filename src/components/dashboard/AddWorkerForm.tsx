@@ -3,15 +3,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import { LocationCascadeSelect, type CascadeCounty, type LocationCascadeValue } from "@/components/LocationCascadeSelect";
 
 type Skill = { id: string; name: string };
 type Profession = { id: string; name: string; specializations: Skill[] };
 type Subcategory = { id: string; name: string; professions: Profession[] };
 type MainCategory = { id: string; name: string; subcategories: Subcategory[] };
-
-type Town = { id: string; name: string };
-type County = { id: string; name: string; towns: Town[] };
 
 const AVAILABILITY_OPTIONS = [
   { value: "", label: "Not specified" },
@@ -27,14 +24,13 @@ export function AddWorkerForm({
   counties,
 }: {
   mainCategories: MainCategory[];
-  counties: County[];
+  counties: CascadeCounty[];
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [county, setCounty] = useState("");
-  const [town, setTown] = useState("");
+  const [location, setLocation] = useState<LocationCascadeValue>({});
   const [bio, setBio] = useState("");
   const [experienceYears, setExperienceYears] = useState("");
   const [availabilityType, setAvailabilityType] = useState("");
@@ -44,9 +40,8 @@ export function AddWorkerForm({
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [specializationIds, setSpecializationIds] = useState<string[]>([]);
 
-  const [serviceAreas, setServiceAreas] = useState<{ countyId: string; townId: string }[]>([]);
-  const [areaCountyId, setAreaCountyId] = useState("");
-  const [areaTownId, setAreaTownId] = useState("");
+  const [serviceAreas, setServiceAreas] = useState<LocationCascadeValue[]>([]);
+  const [newArea, setNewArea] = useState<LocationCascadeValue>({});
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -71,10 +66,6 @@ export function AddWorkerForm({
     () => allProfessions.filter((p) => categoryIds.includes(p.id)).flatMap((p) => p.specializations),
     [allProfessions, categoryIds]
   );
-  const areaTowns = useMemo(
-    () => counties.find((c) => c.id === areaCountyId)?.towns ?? [],
-    [counties, areaCountyId]
-  );
 
   function toggleSet(set: Set<string>, setter: (s: Set<string>) => void, id: string) {
     const next = new Set(set);
@@ -92,11 +83,10 @@ export function AddWorkerForm({
   }
 
   function addServiceArea() {
-    if (!areaCountyId) return;
-    if (serviceAreas.some((a) => a.countyId === areaCountyId && a.townId === areaTownId)) return;
-    setServiceAreas((prev) => [...prev, { countyId: areaCountyId, townId: areaTownId }]);
-    setAreaCountyId("");
-    setAreaTownId("");
+    if (!newArea.countyId) return;
+    if (serviceAreas.some((a) => a.countyId === newArea.countyId && a.townId === newArea.townId)) return;
+    setServiceAreas((prev) => [...prev, newArea]);
+    setNewArea({});
   }
 
   function removeServiceArea(index: number) {
@@ -110,6 +100,10 @@ export function AddWorkerForm({
       setError("Select at least one profession.");
       return;
     }
+    if (!location.countyId || !location.constituencyId) {
+      setError("Select the worker's county and constituency.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/agency/workers", {
@@ -119,14 +113,21 @@ export function AddWorkerForm({
           name,
           email,
           phone,
-          county,
-          town,
+          county: location.countyName,
+          town: location.townName || undefined,
+          countyId: location.countyId,
+          constituencyId: location.constituencyId,
+          townId: location.townId || undefined,
           bio,
           categoryIds,
           specializationIds,
           experienceYears: experienceYears ? Number(experienceYears) : undefined,
           availabilityType: availabilityType || undefined,
-          serviceAreas: serviceAreas.map((a) => ({ countyId: a.countyId, townId: a.townId || undefined })),
+          serviceAreas: serviceAreas.map((a) => ({
+            countyId: a.countyId,
+            constituencyId: a.constituencyId || undefined,
+            townId: a.townId || undefined,
+          })),
         }),
       });
       const data = await res.json();
@@ -169,31 +170,9 @@ export function AddWorkerForm({
           placeholder="07xx xxx xxx"
         />
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-navy">County</label>
-          <select
-            required
-            value={county}
-            onChange={(e) => setCounty(e.target.value)}
-            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-          >
-            <option value="">Select county</option>
-            {KENYAN_COUNTIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-navy">Town / Area</label>
-          <input
-            value={town}
-            onChange={(e) => setTown(e.target.value)}
-            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-          />
-        </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-navy">Location</label>
+        <LocationCascadeSelect counties={counties} value={location} onChange={setLocation} />
       </div>
 
       <div className="grid grid-cols-2 gap-4">
@@ -333,57 +312,24 @@ export function AddWorkerForm({
           <span className="font-normal text-navy/50">— beyond their main county/town</span>
         </label>
         <div className="flex flex-wrap gap-2">
-          {serviceAreas.map((area, index) => {
-            const countyName = counties.find((c) => c.id === area.countyId)?.name ?? "";
-            const townName = counties
-              .find((c) => c.id === area.countyId)
-              ?.towns.find((t) => t.id === area.townId)?.name;
-            return (
-              <span
-                key={`${area.countyId}-${area.townId}`}
-                className="flex items-center gap-1.5 rounded-full border border-black/10 bg-navy/[0.03] px-3 py-1.5 text-sm text-navy/70"
-              >
-                {townName ? `${townName}, ${countyName}` : countyName}
-                <button type="button" onClick={() => removeServiceArea(index)} className="text-navy/40 hover:text-red-600">
-                  <Trash2 size={12} />
-                </button>
-              </span>
-            );
-          })}
+          {serviceAreas.map((area, index) => (
+            <span
+              key={`${area.countyId}-${area.constituencyId}-${area.townId}`}
+              className="flex items-center gap-1.5 rounded-full border border-black/10 bg-navy/[0.03] px-3 py-1.5 text-sm text-navy/70"
+            >
+              {[area.townName, area.constituencyName, area.countyName].filter(Boolean).join(", ")}
+              <button type="button" onClick={() => removeServiceArea(index)} className="text-navy/40 hover:text-red-600">
+                <Trash2 size={12} />
+              </button>
+            </span>
+          ))}
         </div>
         <div className="mt-2 flex flex-wrap items-end gap-2">
-          <select
-            value={areaCountyId}
-            onChange={(e) => {
-              setAreaCountyId(e.target.value);
-              setAreaTownId("");
-            }}
-            className="rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
-          >
-            <option value="">Select county…</option>
-            {counties.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select
-            value={areaTownId}
-            onChange={(e) => setAreaTownId(e.target.value)}
-            disabled={!areaCountyId}
-            className="rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange disabled:opacity-50"
-          >
-            <option value="">Any town (whole county)</option>
-            {areaTowns.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          <LocationCascadeSelect counties={counties} value={newArea} onChange={setNewArea} size="sm" />
           <button
             type="button"
             onClick={addServiceArea}
-            disabled={!areaCountyId}
+            disabled={!newArea.countyId || !newArea.constituencyId}
             className="rounded-lg border border-navy/15 px-3 py-2 text-xs font-semibold text-navy hover:bg-navy/5 disabled:opacity-50"
           >
             Add area

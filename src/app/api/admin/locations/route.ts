@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, handleApiError, ApiError } from "@/lib/require-session";
-import { countySchema, townSchema, neighbourhoodSchema } from "@/lib/validators";
+import { countySchema, constituencySchema, townSchema, neighbourhoodSchema } from "@/lib/validators";
 import { logAdminAction } from "@/lib/audit-log";
 import { slugify } from "@/lib/slug";
 
@@ -11,6 +11,10 @@ export async function GET() {
     const counties = await prisma.county.findMany({
       orderBy: { name: "asc" },
       include: {
+        constituencies: {
+          orderBy: { name: "asc" },
+          include: { _count: { select: { towns: true } } },
+        },
         towns: {
           orderBy: { name: "asc" },
           include: {
@@ -47,6 +51,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ county: created });
     }
 
+    if (level === "constituency") {
+      const parsed = constituencySchema.safeParse(body);
+      if (!parsed.success) throw new ApiError(parsed.error.issues[0]?.message ?? "Invalid input");
+      const slug = slugify(parsed.data.name);
+      const existing = await prisma.constituency.findUnique({
+        where: { countyId_slug: { countyId: parsed.data.countyId, slug } },
+      });
+      if (existing) throw new ApiError("A constituency with this name already exists in that county.");
+      const created = await prisma.constituency.create({
+        data: { countyId: parsed.data.countyId, name: parsed.data.name, slug },
+      });
+      await logAdminAction(session.userId, "CONSTITUENCY_CREATED", "Constituency", created.id, { name: created.name });
+      return NextResponse.json({ constituency: created });
+    }
+
     if (level === "town") {
       const parsed = townSchema.safeParse(body);
       if (!parsed.success) throw new ApiError(parsed.error.issues[0]?.message ?? "Invalid input");
@@ -58,6 +77,7 @@ export async function POST(request: Request) {
       const created = await prisma.town.create({
         data: {
           countyId: parsed.data.countyId,
+          constituencyId: parsed.data.constituencyId || null,
           name: parsed.data.name,
           slug,
           latitude: parsed.data.latitude,

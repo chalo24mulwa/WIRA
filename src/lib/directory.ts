@@ -191,6 +191,23 @@ export async function getFullTaxonomyTree() {
   });
 }
 
+/**
+ * The full County -> Constituency -> Town tree, for the County->Constituency
+ * ->Town cascading selector used across customer/professional profiles,
+ * service requests and hiring requests.
+ */
+export async function getFullLocationTree() {
+  return prisma.county.findMany({
+    orderBy: { name: "asc" },
+    include: {
+      constituencies: {
+        orderBy: { name: "asc" },
+        include: { towns: { orderBy: { name: "asc" } } },
+      },
+    },
+  });
+}
+
 export async function getRecentlyJoinedVerifiedProfessionals(limit = 6) {
   return prisma.professionalProfile.findMany({
     where: { verified: true },

@@ -12,6 +12,12 @@ export interface KenyaNeighbourhoodSeed {
 export interface KenyaTownSeed {
   name: string;
   neighbourhoods?: KenyaNeighbourhoodSeed[];
+  // Only set where the town-to-constituency mapping is a well-known public
+  // fact (an exact or near-exact name match, or the constituency's own
+  // commonly-cited seat town) — left unset wherever a town could plausibly
+  // sit in more than one constituency, rather than guessing. Admins fill the
+  // rest in via the admin UI.
+  constituencyName?: string;
 }
 
 export interface KenyaCountySeed {
@@ -25,6 +31,7 @@ export const KENYA_LOCATIONS: KenyaCountySeed[] = [
     towns: [
       {
         name: "Nairobi",
+        constituencyName: "Starehe",
         neighbourhoods: [
           { name: "Westlands" },
           { name: "Kilimani" },
@@ -53,7 +60,7 @@ export const KENYA_LOCATIONS: KenyaCountySeed[] = [
           { name: "Nairobi Central (CBD)" },
         ],
       },
-      { name: "Karen" },
+      { name: "Karen", constituencyName: "Lang'ata" },
     ],
   },
   {
@@ -61,6 +68,7 @@ export const KENYA_LOCATIONS: KenyaCountySeed[] = [
     towns: [
       {
         name: "Mombasa",
+        constituencyName: "Mvita",
         neighbourhoods: [
           { name: "Nyali" },
           { name: "Bamburi" },
@@ -79,6 +87,7 @@ export const KENYA_LOCATIONS: KenyaCountySeed[] = [
     towns: [
       {
         name: "Kisumu",
+        constituencyName: "Kisumu Central",
         neighbourhoods: [
           { name: "Milimani" },
           { name: "Mamboleo" },
@@ -106,6 +115,7 @@ export const KENYA_LOCATIONS: KenyaCountySeed[] = [
       },
       {
         name: "Naivasha",
+        constituencyName: "Naivasha",
         neighbourhoods: [{ name: "Karagita" }, { name: "Kihoto" }, { name: "Section 6" }],
       },
     ],
@@ -131,68 +141,95 @@ export const KENYA_LOCATIONS: KenyaCountySeed[] = [
     towns: [
       {
         name: "Thika",
+        constituencyName: "Thika Town",
         neighbourhoods: [{ name: "Makongeni" }, { name: "Kiganjo" }, { name: "Section 9" }, { name: "Landless" }],
       },
       {
         name: "Ruiru",
+        constituencyName: "Ruiru",
         neighbourhoods: [{ name: "Kimbo" }, { name: "Membley" }, { name: "Gatongora" }],
       },
-      { name: "Kiambu" },
+      { name: "Kiambu", constituencyName: "Kiambu" },
     ],
   },
   {
     name: "Machakos",
-    towns: [{ name: "Machakos" }, { name: "Athi River" }, { name: "Mlolongo" }],
+    towns: [
+      { name: "Machakos", constituencyName: "Machakos Town" },
+      { name: "Athi River", constituencyName: "Mavoko" },
+      { name: "Mlolongo", constituencyName: "Mavoko" },
+    ],
   },
   {
     name: "Kajiado",
     towns: [
       {
         name: "Kitengela",
+        constituencyName: "Kajiado East",
         neighbourhoods: [{ name: "Acacia" }, { name: "Noonkopir" }, { name: "Milimani" }],
       },
-      { name: "Ngong" },
+      { name: "Ngong", constituencyName: "Kajiado North" },
       { name: "Rongai" },
-      { name: "Kajiado" },
+      { name: "Kajiado", constituencyName: "Kajiado Central" },
     ],
   },
-  { name: "Nyeri", towns: [{ name: "Nyeri" }] },
-  { name: "Meru", towns: [{ name: "Meru" }] },
-  { name: "Laikipia", towns: [{ name: "Nanyuki" }] },
-  { name: "Embu", towns: [{ name: "Embu" }] },
-  { name: "Kirinyaga", towns: [{ name: "Kerugoya" }] },
-  { name: "Kakamega", towns: [{ name: "Kakamega" }] },
-  { name: "Bungoma", towns: [{ name: "Bungoma" }, { name: "Webuye" }] },
+  { name: "Nyeri", towns: [{ name: "Nyeri", constituencyName: "Nyeri Town" }] },
+  { name: "Meru", towns: [{ name: "Meru", constituencyName: "Central Imenti" }] },
+  { name: "Laikipia", towns: [{ name: "Nanyuki", constituencyName: "Laikipia East" }] },
+  { name: "Embu", towns: [{ name: "Embu", constituencyName: "Manyatta" }] },
+  { name: "Kirinyaga", towns: [{ name: "Kerugoya", constituencyName: "Kirinyaga Central" }] },
+  { name: "Kakamega", towns: [{ name: "Kakamega", constituencyName: "Lurambi" }] },
+  { name: "Bungoma", towns: [{ name: "Bungoma", constituencyName: "Kanduyi" }, { name: "Webuye" }] },
   { name: "Kisii", towns: [{ name: "Kisii" }] },
   { name: "Nyamira", towns: [{ name: "Nyamira" }] },
-  { name: "Homa Bay", towns: [{ name: "Homa Bay" }] },
+  { name: "Homa Bay", towns: [{ name: "Homa Bay", constituencyName: "Homa Bay Town" }] },
   { name: "Migori", towns: [{ name: "Migori" }] },
   { name: "Siaya", towns: [{ name: "Siaya" }] },
   { name: "Busia", towns: [{ name: "Busia" }] },
-  { name: "Vihiga", towns: [{ name: "Vihiga" }] },
-  { name: "Trans Nzoia", towns: [{ name: "Kitale" }] },
-  { name: "Kilifi", towns: [{ name: "Malindi" }, { name: "Kilifi" }] },
-  { name: "Kwale", towns: [{ name: "Diani" }, { name: "Ukunda" }] },
-  { name: "Lamu", towns: [{ name: "Lamu" }] },
-  { name: "Garissa", towns: [{ name: "Garissa" }] },
-  { name: "Isiolo", towns: [{ name: "Isiolo" }] },
-  { name: "Marsabit", towns: [{ name: "Marsabit" }] },
+  { name: "Vihiga", towns: [{ name: "Vihiga", constituencyName: "Vihiga" }] },
+  { name: "Trans Nzoia", towns: [{ name: "Kitale", constituencyName: "Saboti" }] },
+  {
+    name: "Kilifi",
+    towns: [{ name: "Malindi", constituencyName: "Malindi" }, { name: "Kilifi" }],
+  },
+  {
+    name: "Kwale",
+    towns: [
+      { name: "Diani", constituencyName: "Msambweni" },
+      { name: "Ukunda", constituencyName: "Msambweni" },
+    ],
+  },
+  { name: "Lamu", towns: [{ name: "Lamu", constituencyName: "Lamu West" }] },
+  { name: "Garissa", towns: [{ name: "Garissa", constituencyName: "Garissa Township" }] },
+  { name: "Isiolo", towns: [{ name: "Isiolo", constituencyName: "Isiolo North" }] },
+  { name: "Marsabit", towns: [{ name: "Marsabit", constituencyName: "Saku" }] },
   { name: "Wajir", towns: [{ name: "Wajir" }] },
-  { name: "Mandera", towns: [{ name: "Mandera" }] },
-  { name: "Turkana", towns: [{ name: "Lodwar" }] },
-  { name: "West Pokot", towns: [{ name: "Kapenguria" }] },
-  { name: "Narok", towns: [{ name: "Narok" }] },
-  { name: "Bomet", towns: [{ name: "Bomet" }] },
-  { name: "Kericho", towns: [{ name: "Kericho" }] },
-  { name: "Taita-Taveta", towns: [{ name: "Voi" }, { name: "Taveta" }] },
-  { name: "Tana River", towns: [{ name: "Hola" }] },
-  { name: "Tharaka-Nithi", towns: [{ name: "Chuka" }] },
-  { name: "Kitui", towns: [{ name: "Kitui" }] },
+  { name: "Mandera", towns: [{ name: "Mandera", constituencyName: "Mandera East" }] },
+  { name: "Turkana", towns: [{ name: "Lodwar", constituencyName: "Turkana Central" }] },
+  { name: "West Pokot", towns: [{ name: "Kapenguria", constituencyName: "Kapenguria" }] },
+  { name: "Narok", towns: [{ name: "Narok", constituencyName: "Narok North" }] },
+  { name: "Bomet", towns: [{ name: "Bomet", constituencyName: "Bomet Central" }] },
+  { name: "Kericho", towns: [{ name: "Kericho", constituencyName: "Ainamoi" }] },
+  {
+    name: "Taita-Taveta",
+    towns: [
+      { name: "Voi", constituencyName: "Voi" },
+      { name: "Taveta", constituencyName: "Taveta" },
+    ],
+  },
+  { name: "Tana River", towns: [{ name: "Hola", constituencyName: "Galole" }] },
+  { name: "Tharaka-Nithi", towns: [{ name: "Chuka", constituencyName: "Chuka/Igambang'ombe" }] },
+  { name: "Kitui", towns: [{ name: "Kitui", constituencyName: "Kitui Central" }] },
   { name: "Makueni", towns: [{ name: "Wote" }] },
-  { name: "Nyandarua", towns: [{ name: "Ol Kalou" }] },
-  { name: "Murang'a", towns: [{ name: "Murang'a" }] },
+  { name: "Nyandarua", towns: [{ name: "Ol Kalou", constituencyName: "Ol Kalou" }] },
+  { name: "Murang'a", towns: [{ name: "Murang'a", constituencyName: "Kiharu" }] },
   { name: "Samburu", towns: [{ name: "Maralal" }] },
-  { name: "Elgeyo-Marakwet", towns: [{ name: "Iten" }] },
-  { name: "Nandi", towns: [{ name: "Kapsabet" }] },
-  { name: "Baringo", towns: [{ name: "Kabarnet" }] },
+  { name: "Elgeyo-Marakwet", towns: [{ name: "Iten", constituencyName: "Keiyo North" }] },
+  { name: "Nandi", towns: [{ name: "Kapsabet", constituencyName: "Emgwen" }] },
+  { name: "Baringo", towns: [{ name: "Kabarnet", constituencyName: "Baringo Central" }] },
 ];
+
+/** All 47 real Kenyan county names, sorted — a drop-in replacement for the old flat KENYAN_COUNTIES list. */
+export const KENYA_COUNTY_NAMES: string[] = KENYA_LOCATIONS.map((c) => c.name).sort((a, b) =>
+  a.localeCompare(b),
+);

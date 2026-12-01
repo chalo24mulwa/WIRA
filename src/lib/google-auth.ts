@@ -17,6 +17,8 @@ export type GoogleOAuthState = {
   nonce: string;
   mode: "login" | "register";
   role: "CUSTOMER" | "PROFESSIONAL";
+  redirect?: string;
+  label?: string;
 };
 
 export function buildGoogleAuthorizeUrl(redirectUri: string, nonce: string) {

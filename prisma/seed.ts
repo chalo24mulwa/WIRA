@@ -7,6 +7,7 @@ import {
   DEFAULT_SKILL_SEEDS,
 } from "../src/lib/wirra-taxonomy";
 import { KENYA_LOCATIONS } from "../src/lib/kenya-locations";
+import { KENYA_CONSTITUENCIES } from "../src/lib/kenya-constituencies";
 import { SEARCH_SYNONYM_SEEDS } from "../src/lib/search-synonyms";
 import { slugify } from "../src/lib/slug";
 
@@ -139,10 +140,12 @@ async function seedDirectoryTaxonomy() {
   );
 }
 
-/** Structured Kenyan county/town/neighbourhood hierarchy. */
+/** Structured Kenyan county/constituency/town/neighbourhood hierarchy. */
 async function seedLocations() {
+  let constituencyCount = 0;
   let townCount = 0;
   let neighbourhoodCount = 0;
+
   for (const county of KENYA_LOCATIONS) {
     const countyRow = await prisma.county.upsert({
       where: { slug: slugify(county.name) },
@@ -150,12 +153,28 @@ async function seedLocations() {
       create: { name: county.name, slug: slugify(county.name) },
     });
 
+    // Kenya's real 290 constituencies, not sub-counties or wards.
+    const constituencyIdByName = new Map<string, string>();
+    for (const constituencyName of KENYA_CONSTITUENCIES[county.name] ?? []) {
+      const constituencySlug = slugify(constituencyName);
+      const constituencyRow = await prisma.constituency.upsert({
+        where: { countyId_slug: { countyId: countyRow.id, slug: constituencySlug } },
+        update: { name: constituencyName },
+        create: { countyId: countyRow.id, name: constituencyName, slug: constituencySlug },
+      });
+      constituencyIdByName.set(constituencyName, constituencyRow.id);
+      constituencyCount += 1;
+    }
+
     for (const town of county.towns) {
       const townSlug = slugify(town.name);
+      const constituencyId = town.constituencyName
+        ? constituencyIdByName.get(town.constituencyName)
+        : undefined;
       const townRow = await prisma.town.upsert({
         where: { countyId_slug: { countyId: countyRow.id, slug: townSlug } },
-        update: { name: town.name },
-        create: { countyId: countyRow.id, name: town.name, slug: townSlug },
+        update: { name: town.name, ...(constituencyId ? { constituencyId } : {}) },
+        create: { countyId: countyRow.id, name: town.name, slug: townSlug, constituencyId },
       });
       townCount += 1;
 
@@ -171,7 +190,7 @@ async function seedLocations() {
     }
   }
   console.log(
-    `Seeded ${KENYA_LOCATIONS.length} counties, ${townCount} towns, and ${neighbourhoodCount} neighbourhoods.`,
+    `Seeded ${KENYA_LOCATIONS.length} counties, ${constituencyCount} constituencies, ${townCount} towns, and ${neighbourhoodCount} neighbourhoods.`,
   );
 }
 

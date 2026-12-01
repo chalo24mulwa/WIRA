@@ -8,6 +8,7 @@ export type ProfessionalSearchParams = {
   specializationId?: string;
   county?: string;
   countyId?: string;
+  constituencyId?: string;
   townId?: string;
   q?: string;
   lat?: number;
@@ -62,6 +63,7 @@ async function buildWhere(params: ProfessionalSearchParams): Promise<Prisma.Prof
   }
   if (params.county) where.county = { equals: params.county };
   if (params.countyId) where.countyId = params.countyId;
+  if (params.constituencyId) where.constituencyId = params.constituencyId;
   if (params.townId) where.townId = params.townId;
   if (params.verified) where.verified = true;
   if (params.minRating != null) where.ratingAvg = { gte: params.minRating };

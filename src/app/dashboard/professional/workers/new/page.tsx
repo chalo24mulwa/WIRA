@@ -1,12 +1,8 @@
-import { prisma } from "@/lib/prisma";
-import { getFullTaxonomyTree } from "@/lib/directory";
+import { getFullTaxonomyTree, getFullLocationTree } from "@/lib/directory";
 import { AddWorkerForm } from "@/components/dashboard/AddWorkerForm";
 
 export default async function AddWorkerPage() {
-  const [mainCategories, counties] = await Promise.all([
-    getFullTaxonomyTree(),
-    prisma.county.findMany({ orderBy: { name: "asc" }, include: { towns: { orderBy: { name: "asc" } } } }),
-  ]);
+  const [mainCategories, counties] = await Promise.all([getFullTaxonomyTree(), getFullLocationTree()]);
 
   return (
     <div>

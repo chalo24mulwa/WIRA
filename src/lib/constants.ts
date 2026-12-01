@@ -1,28 +1,5 @@
 export const SITE_URL = "https://wirra.co.ke";
 
-export const KENYAN_COUNTIES = [
-  "Nairobi",
-  "Kiambu",
-  "Mombasa",
-  "Nakuru",
-  "Kisumu",
-  "Uasin Gishu",
-  "Machakos",
-  "Kajiado",
-  "Nyeri",
-  "Meru",
-  "Kakamega",
-  "Kilifi",
-  "Murang'a",
-  "Kirinyaga",
-  "Embu",
-  "Laikipia",
-  "Trans Nzoia",
-  "Bungoma",
-  "Kitui",
-  "Garissa",
-] as const;
-
 export type ServiceCategorySeed = {
   name: string;
   slug: string;

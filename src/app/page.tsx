@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Users, Zap } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 import {
   getMainCategories,
   getPopularProfessionsSample,
@@ -18,6 +19,7 @@ import { RecentlyJoined } from "@/components/home/RecentlyJoined";
 
 export default async function HomePage() {
   const [
+    session,
     categories,
     mainCategories,
     popularProfessions,
@@ -25,6 +27,7 @@ export default async function HomePage() {
     popularCounties,
     recentlyJoined,
   ] = await Promise.all([
+    getSession(),
     prisma.serviceCategory.findMany({
       orderBy: { name: "asc" },
       include: { specializations: { orderBy: { name: "asc" } } },
@@ -35,6 +38,7 @@ export default async function HomePage() {
     getPopularCountiesWithTowns(8),
     getRecentlyJoinedVerifiedProfessionals(6),
   ]);
+  const isLoggedIn = Boolean(session);
 
   return (
     <div>
@@ -139,7 +143,7 @@ export default async function HomePage() {
           <p className="mt-1 text-navy/60">
             A sample of professions across our categories — browse by profession for the full list.
           </p>
-          <PopularProfessions items={popularProfessions} />
+          <PopularProfessions items={popularProfessions} isLoggedIn={isLoggedIn} />
         </div>
       </section>
 
@@ -148,6 +152,7 @@ export default async function HomePage() {
         <CasualLabourSpotlight
           mainCategory={casualLabour.mainCategory}
           professions={casualLabour.professions}
+          isLoggedIn={isLoggedIn}
         />
       )}
 

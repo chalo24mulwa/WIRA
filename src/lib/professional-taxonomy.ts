@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 type TaxonomyUpdate = {
   categoryIds: string[];
   specializationIds?: string[];
-  serviceAreas?: { countyId: string; townId?: string }[];
+  serviceAreas?: { countyId: string; constituencyId?: string; townId?: string }[];
 };
 
 /**
@@ -35,6 +35,7 @@ export async function replaceProfessionalTaxonomy(
         data: update.serviceAreas.map((area) => ({
           professionalId,
           countyId: area.countyId,
+          constituencyId: area.constituencyId || null,
           townId: area.townId || null,
         })),
       });

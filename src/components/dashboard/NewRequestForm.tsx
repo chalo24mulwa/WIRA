@@ -3,17 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LocateFixed } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import { LocationCascadeSelect, type CascadeCounty, type LocationCascadeValue } from "@/components/LocationCascadeSelect";
 import { FileUploader } from "@/components/FileUploader";
 
 type Category = { id: string; name: string };
 
-export function NewRequestForm({ categories }: { categories: Category[] }) {
+export function NewRequestForm({
+  categories,
+  counties,
+}: {
+  categories: Category[];
+  counties: CascadeCounty[];
+}) {
   const router = useRouter();
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
-  const [county, setCounty] = useState("");
-  const [town, setTown] = useState("");
+  const [location, setLocation] = useState<LocationCascadeValue>({});
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
@@ -40,6 +45,10 @@ export function NewRequestForm({ categories }: { categories: Category[] }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (!location.countyId || !location.constituencyId) {
+      setError("Select your county and constituency.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/requests", {
@@ -48,8 +57,11 @@ export function NewRequestForm({ categories }: { categories: Category[] }) {
         body: JSON.stringify({
           categoryId,
           description,
-          county,
-          town,
+          county: location.countyName,
+          town: location.townName || undefined,
+          countyId: location.countyId,
+          constituencyId: location.constituencyId,
+          townId: location.townId || undefined,
           latitude: latitude ?? undefined,
           longitude: longitude ?? undefined,
           photoUrls,
@@ -104,32 +116,9 @@ export function NewRequestForm({ categories }: { categories: Category[] }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-navy">County</label>
-          <select
-            required
-            value={county}
-            onChange={(e) => setCounty(e.target.value)}
-            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-          >
-            <option value="">Select county</option>
-            {KENYAN_COUNTIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-navy">Town / Area</label>
-          <input
-            value={town}
-            onChange={(e) => setTown(e.target.value)}
-            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-            placeholder="e.g. Kilimani"
-          />
-        </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium text-navy">Location</label>
+        <LocationCascadeSelect counties={counties} value={location} onChange={setLocation} />
       </div>
 
       <button

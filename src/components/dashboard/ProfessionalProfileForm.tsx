@@ -3,16 +3,17 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LocateFixed, Lightbulb, Trash2 } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
 import { FileUploader } from "@/components/FileUploader";
+import {
+  LocationCascadeSelect,
+  type CascadeCounty,
+  type LocationCascadeValue,
+} from "@/components/LocationCascadeSelect";
 
 type Skill = { id: string; name: string };
 type Profession = { id: string; name: string; specializations: Skill[] };
 type Subcategory = { id: string; name: string; professions: Profession[] };
 type MainCategory = { id: string; name: string; subcategories: Subcategory[] };
-
-type Town = { id: string; name: string };
-type County = { id: string; name: string; towns: Town[] };
 
 const AVAILABILITY_OPTIONS = [
   { value: "", label: "Not specified" },
@@ -28,6 +29,9 @@ type Profile = {
   bio: string | null;
   county: string;
   town: string | null;
+  countyId: string | null;
+  constituencyId: string | null;
+  townId: string | null;
   latitude: number | null;
   longitude: number | null;
   serviceRadiusKm: number;
@@ -38,7 +42,12 @@ type Profile = {
   specializations: { specialization: { id: string; name: string; categoryId: string } }[];
   credentials: { id: string; title: string; fileUrl: string }[];
   portfolioPhotos: { id: string; url: string; caption: string | null }[];
-  serviceAreas: { id: string; countyId: string; townId: string | null }[];
+  serviceAreas: {
+    id: string;
+    countyId: string;
+    constituencyId: string | null;
+    townId: string | null;
+  }[];
 };
 
 function findAncestors(mainCategories: MainCategory[], categoryIds: string[]) {
@@ -55,19 +64,49 @@ function findAncestors(mainCategories: MainCategory[], categoryIds: string[]) {
   return { mainIds, subIds };
 }
 
+/**
+ * Resolves a saved countyId/constituencyId/townId into a LocationCascadeValue
+ * with names. Falls back to matching the legacy free-text county name when
+ * no countyId is set yet (older records created before this cascade existed).
+ */
+function resolveLocation(
+  counties: CascadeCounty[],
+  countyId: string | null,
+  constituencyId: string | null,
+  townId: string | null,
+  fallbackCountyName?: string,
+): LocationCascadeValue {
+  const county =
+    counties.find((c) => c.id === countyId) ??
+    (fallbackCountyName
+      ? counties.find((c) => c.name.toLowerCase() === fallbackCountyName.toLowerCase())
+      : undefined);
+  const constituency = county?.constituencies.find((c) => c.id === constituencyId);
+  const town = constituency?.towns.find((t) => t.id === townId);
+  return {
+    countyId: county?.id,
+    countyName: county?.name,
+    constituencyId: constituency?.id,
+    constituencyName: constituency?.name,
+    townId: town?.id,
+    townName: town?.name,
+  };
+}
+
 export function ProfessionalProfileForm({
   mainCategories,
   counties,
   profile,
 }: {
   mainCategories: MainCategory[];
-  counties: County[];
+  counties: CascadeCounty[];
   profile: Profile;
 }) {
   const router = useRouter();
   const [bio, setBio] = useState(profile.bio ?? "");
-  const [county, setCounty] = useState(profile.county);
-  const [town, setTown] = useState(profile.town ?? "");
+  const [location, setLocation] = useState<LocationCascadeValue>(
+    resolveLocation(counties, profile.countyId, profile.constituencyId, profile.townId, profile.county),
+  );
   const [latitude, setLatitude] = useState<number | null>(profile.latitude);
   const [longitude, setLongitude] = useState<number | null>(profile.longitude);
   const [serviceRadiusKm, setServiceRadiusKm] = useState(profile.serviceRadiusKm);
@@ -87,11 +126,10 @@ export function ProfessionalProfileForm({
   );
   const [selectedMainIds, setSelectedMainIds] = useState<Set<string>>(initialAncestors.mainIds);
   const [selectedSubIds, setSelectedSubIds] = useState<Set<string>>(initialAncestors.subIds);
-  const [serviceAreas, setServiceAreas] = useState(
-    profile.serviceAreas.map((a) => ({ countyId: a.countyId, townId: a.townId ?? "" }))
+  const [serviceAreas, setServiceAreas] = useState<LocationCascadeValue[]>(
+    profile.serviceAreas.map((a) => resolveLocation(counties, a.countyId, a.constituencyId, a.townId)),
   );
-  const [areaCountyId, setAreaCountyId] = useState("");
-  const [areaTownId, setAreaTownId] = useState("");
+  const [newArea, setNewArea] = useState<LocationCascadeValue>({});
   const [isOnline, setIsOnline] = useState(profile.isOnline);
   const [credentials, setCredentials] = useState(profile.credentials);
   const [photos, setPhotos] = useState(profile.portfolioPhotos.map((p) => p.url));
@@ -147,10 +185,6 @@ export function ProfessionalProfileForm({
     () => allProfessions.filter((p) => categoryIds.includes(p.id)).flatMap((p) => p.specializations),
     [allProfessions, categoryIds]
   );
-  const areaTowns = useMemo(
-    () => counties.find((c) => c.id === areaCountyId)?.towns ?? [],
-    [counties, areaCountyId]
-  );
 
   function toggleSet(set: Set<string>, setter: (s: Set<string>) => void, id: string) {
     const next = new Set(set);
@@ -168,11 +202,16 @@ export function ProfessionalProfileForm({
   }
 
   function addServiceArea() {
-    if (!areaCountyId) return;
-    if (serviceAreas.some((a) => a.countyId === areaCountyId && a.townId === (areaTownId || ""))) return;
-    setServiceAreas((prev) => [...prev, { countyId: areaCountyId, townId: areaTownId }]);
-    setAreaCountyId("");
-    setAreaTownId("");
+    if (!newArea.countyId) return;
+    if (
+      serviceAreas.some(
+        (a) => a.countyId === newArea.countyId && (a.townId ?? "") === (newArea.townId ?? ""),
+      )
+    ) {
+      return;
+    }
+    setServiceAreas((prev) => [...prev, newArea]);
+    setNewArea({});
   }
 
   function removeServiceArea(index: number) {
@@ -211,6 +250,10 @@ export function ProfessionalProfileForm({
       setError("Select at least one profession.");
       return;
     }
+    if (!location.countyId || !location.constituencyId) {
+      setError("Select your county and constituency.");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/professionals/me", {
@@ -218,8 +261,11 @@ export function ProfessionalProfileForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           bio,
-          county,
-          town,
+          county: location.countyName,
+          town: location.townName || undefined,
+          countyId: location.countyId,
+          constituencyId: location.constituencyId,
+          townId: location.townId || undefined,
           latitude: latitude ?? undefined,
           longitude: longitude ?? undefined,
           serviceRadiusKm,
@@ -227,7 +273,11 @@ export function ProfessionalProfileForm({
           specializationIds,
           experienceYears: experienceYears ? Number(experienceYears) : undefined,
           availabilityType: availabilityType || undefined,
-          serviceAreas: serviceAreas.map((a) => ({ countyId: a.countyId, townId: a.townId || undefined })),
+          serviceAreas: serviceAreas.map((a) => ({
+            countyId: a.countyId,
+            constituencyId: a.constituencyId || undefined,
+            townId: a.townId || undefined,
+          })),
         }),
       });
       const data = await res.json();
@@ -342,30 +392,9 @@ export function ProfessionalProfileForm({
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-navy">County</label>
-            <select
-              value={county}
-              onChange={(e) => setCounty(e.target.value)}
-              className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-            >
-              {KENYAN_COUNTIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-navy">Town / Area</label>
-            <input
-              value={town}
-              onChange={(e) => setTown(e.target.value)}
-              className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-              placeholder="e.g. Westlands"
-            />
-          </div>
+        <div>
+          <label className="mb-2 block text-sm font-medium text-navy">Location</label>
+          <LocationCascadeSelect counties={counties} value={location} onChange={setLocation} />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -614,57 +643,24 @@ export function ProfessionalProfileForm({
             <span className="font-normal text-navy/50">— beyond your main county/town</span>
           </label>
           <div className="flex flex-wrap gap-2">
-            {serviceAreas.map((area, index) => {
-              const countyName = counties.find((c) => c.id === area.countyId)?.name ?? "";
-              const townName = counties
-                .find((c) => c.id === area.countyId)
-                ?.towns.find((t) => t.id === area.townId)?.name;
-              return (
-                <span
-                  key={`${area.countyId}-${area.townId}`}
-                  className="flex items-center gap-1.5 rounded-full border border-black/10 bg-navy/[0.03] px-3 py-1.5 text-sm text-navy/70"
-                >
-                  {townName ? `${townName}, ${countyName}` : countyName}
-                  <button type="button" onClick={() => removeServiceArea(index)} className="text-navy/40 hover:text-red-600">
-                    <Trash2 size={12} />
-                  </button>
-                </span>
-              );
-            })}
+            {serviceAreas.map((area, index) => (
+              <span
+                key={`${area.countyId}-${area.constituencyId}-${area.townId}`}
+                className="flex items-center gap-1.5 rounded-full border border-black/10 bg-navy/[0.03] px-3 py-1.5 text-sm text-navy/70"
+              >
+                {[area.townName, area.constituencyName, area.countyName].filter(Boolean).join(", ")}
+                <button type="button" onClick={() => removeServiceArea(index)} className="text-navy/40 hover:text-red-600">
+                  <Trash2 size={12} />
+                </button>
+              </span>
+            ))}
           </div>
-          <div className="mt-2 flex flex-wrap items-end gap-2">
-            <select
-              value={areaCountyId}
-              onChange={(e) => {
-                setAreaCountyId(e.target.value);
-                setAreaTownId("");
-              }}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
-            >
-              <option value="">Select county…</option>
-              {counties.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={areaTownId}
-              onChange={(e) => setAreaTownId(e.target.value)}
-              disabled={!areaCountyId}
-              className="rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange disabled:opacity-50"
-            >
-              <option value="">Any town (whole county)</option>
-              {areaTowns.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+          <div className="mt-2 space-y-2">
+            <LocationCascadeSelect counties={counties} value={newArea} onChange={setNewArea} size="sm" />
             <button
               type="button"
               onClick={addServiceArea}
-              disabled={!areaCountyId}
+              disabled={!newArea.countyId || !newArea.constituencyId}
               className="rounded-lg border border-navy/15 px-3 py-2 text-xs font-semibold text-navy hover:bg-navy/5 disabled:opacity-50"
             >
               Add area

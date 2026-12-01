@@ -23,9 +23,18 @@ export async function PATCH(
       await logAdminAction(session.userId, "COUNTY_UPDATED", "County", id, data);
       return NextResponse.json({ county: updated });
     }
+    if (level === "constituency") {
+      const updated = await prisma.constituency.update({ where: { id }, data });
+      await logAdminAction(session.userId, "CONSTITUENCY_UPDATED", "Constituency", id, data);
+      return NextResponse.json({ constituency: updated });
+    }
     if (level === "town") {
-      const updated = await prisma.town.update({ where: { id }, data });
-      await logAdminAction(session.userId, "TOWN_UPDATED", "Town", id, data);
+      const townData: typeof data & { constituencyId?: string | null } = { ...data };
+      if (typeof body?.constituencyId === "string" || body?.constituencyId === null) {
+        townData.constituencyId = body.constituencyId || null;
+      }
+      const updated = await prisma.town.update({ where: { id }, data: townData });
+      await logAdminAction(session.userId, "TOWN_UPDATED", "Town", id, townData);
       return NextResponse.json({ town: updated });
     }
     if (level === "neighbourhood") {
@@ -68,14 +77,35 @@ export async function DELETE(
       return NextResponse.json({ ok: true });
     }
 
+    if (level === "constituency") {
+      const [profiles, requests, hiringRequests, serviceAreas, towns] = await Promise.all([
+        prisma.professionalProfile.count({ where: { constituencyId: id } }),
+        prisma.serviceRequest.count({ where: { constituencyId: id } }),
+        prisma.hiringRequest.count({ where: { workLocationConstituencyId: id } }),
+        prisma.professionalServiceArea.count({ where: { constituencyId: id } }),
+        prisma.town.count({ where: { constituencyId: id } }),
+      ]);
+      if (profiles > 0 || requests > 0 || hiringRequests > 0 || serviceAreas > 0) {
+        throw new ApiError("Cannot delete a constituency that is still referenced by real records.");
+      }
+      if (towns > 0) {
+        await prisma.town.updateMany({ where: { constituencyId: id }, data: { constituencyId: null } });
+      }
+      await prisma.constituency.delete({ where: { id } });
+      await logAdminAction(session.userId, "CONSTITUENCY_DELETED", "Constituency", id);
+      return NextResponse.json({ ok: true });
+    }
+
     if (level === "county") {
-      const [profiles, requests, towns] = await Promise.all([
+      const [profiles, requests, towns, constituencies] = await Promise.all([
         prisma.professionalProfile.count({ where: { countyId: id } }),
         prisma.serviceRequest.count({ where: { countyId: id } }),
         prisma.town.count({ where: { countyId: id } }),
+        prisma.constituency.count({ where: { countyId: id } }),
       ]);
       if (profiles > 0 || requests > 0) throw new ApiError("Cannot delete a county that is still referenced by real records.");
       if (towns > 0) throw new ApiError("Delete this county's towns first.");
+      if (constituencies > 0) throw new ApiError("Delete this county's constituencies first.");
       await prisma.county.delete({ where: { id } });
       await logAdminAction(session.userId, "COUNTY_DELETED", "County", id);
       return NextResponse.json({ ok: true });

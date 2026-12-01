@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { Building2, User } from "lucide-react";
-import { KENYAN_COUNTIES } from "@/lib/constants";
+import { KENYA_COUNTY_NAMES } from "@/lib/kenya-locations";
 import { PasswordInput } from "@/components/PasswordInput";
 
 type AccountKind = "INDIVIDUAL" | "COMPANY";
@@ -186,7 +186,7 @@ export function AffiliateApplyForm() {
             className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
           >
             <option value="">Select your county</option>
-            {KENYAN_COUNTIES.map((c) => (
+            {KENYA_COUNTY_NAMES.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>

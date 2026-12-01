@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Users } from "lucide-react";
+import { professionLinkHref } from "@/lib/auth-gate";
 
 type Item = {
   profession: { id: string; name: string; slug: string };
@@ -9,9 +10,11 @@ type Item = {
 export function CasualLabourSpotlight({
   mainCategory,
   professions,
+  isLoggedIn,
 }: {
   mainCategory: { name: string; slug: string };
   professions: Item[];
+  isLoggedIn: boolean;
 }) {
   if (professions.length === 0) return null;
 
@@ -43,7 +46,11 @@ export function CasualLabourSpotlight({
           {professions.map(({ profession, subcategorySlug }) => (
             <Link
               key={profession.id}
-              href={`/services/${mainCategory.slug}/${subcategorySlug}/${profession.slug}`}
+              href={professionLinkHref(
+                isLoggedIn,
+                `/services/${mainCategory.slug}/${subcategorySlug}/${profession.slug}`,
+                profession.name,
+              )}
               className="rounded-full border border-black/10 bg-white px-4 py-2 text-sm font-medium text-navy hover:border-orange hover:text-orange transition-colors"
             >
               {profession.name}

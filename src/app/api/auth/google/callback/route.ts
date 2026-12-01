@@ -12,6 +12,7 @@ import {
   verifyGoogleIdToken,
   type GoogleOAuthState,
 } from "@/lib/google-auth";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 function loginError(origin: string, code: string) {
   return NextResponse.redirect(new URL(`/login?googleError=${code}`, origin));
@@ -72,13 +73,16 @@ export async function GET(request: Request) {
       },
     });
 
+    const redirectTarget = safeRedirectPath(state.redirect);
+
     if (!updated.phoneVerifiedAt) {
       if (!updated.phone) {
-        return clearStateCookie(
-          NextResponse.redirect(
-            new URL(`/complete-signup?userId=${updated.id}&email=${encodeURIComponent(updated.email)}`, origin)
-          )
-        );
+        const completeUrl = new URL("/complete-signup", origin);
+        completeUrl.searchParams.set("userId", updated.id);
+        completeUrl.searchParams.set("email", updated.email);
+        if (redirectTarget) completeUrl.searchParams.set("redirect", redirectTarget);
+        if (state.label) completeUrl.searchParams.set("label", state.label);
+        return clearStateCookie(NextResponse.redirect(completeUrl));
       }
       const { devCode } = await issueVerificationCode(updated.id, "PHONE_VERIFY", updated.phoneNormalized!).catch(
         () => ({ devCode: undefined })
@@ -89,6 +93,8 @@ export async function GET(request: Request) {
       verifyUrl.searchParams.set("phone", updated.phone);
       verifyUrl.searchParams.set("needsEmailCode", "0");
       if (devCode) verifyUrl.searchParams.set("devPhoneCode", devCode);
+      if (redirectTarget) verifyUrl.searchParams.set("redirect", redirectTarget);
+      if (state.label) verifyUrl.searchParams.set("label", state.label);
       return clearStateCookie(NextResponse.redirect(verifyUrl));
     }
 
@@ -101,13 +107,14 @@ export async function GET(request: Request) {
     });
 
     const dest =
-      updated.role === "ADMIN"
+      redirectTarget ??
+      (updated.role === "ADMIN"
         ? "/admin"
         : updated.role === "PROFESSIONAL"
         ? "/dashboard/professional"
         : updated.role === "AFFILIATE"
         ? "/dashboard/affiliate"
-        : "/dashboard/customer";
+        : "/dashboard/customer");
     return clearStateCookie(NextResponse.redirect(new URL(dest, origin)));
   }
 
@@ -148,7 +155,11 @@ export async function GET(request: Request) {
     });
   }
 
-  return clearStateCookie(
-    NextResponse.redirect(new URL(`/complete-signup?userId=${user.id}&email=${encodeURIComponent(user.email)}`, origin))
-  );
+  const newUserCompleteUrl = new URL("/complete-signup", origin);
+  newUserCompleteUrl.searchParams.set("userId", user.id);
+  newUserCompleteUrl.searchParams.set("email", user.email);
+  const newUserRedirectTarget = safeRedirectPath(state.redirect);
+  if (newUserRedirectTarget) newUserCompleteUrl.searchParams.set("redirect", newUserRedirectTarget);
+  if (state.label) newUserCompleteUrl.searchParams.set("label", state.label);
+  return clearStateCookie(NextResponse.redirect(newUserCompleteUrl));
 }
