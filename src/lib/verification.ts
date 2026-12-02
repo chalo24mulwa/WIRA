@@ -35,7 +35,7 @@ async function deliverEmailCode(email: string, code: string): Promise<boolean> {
     console.log(`[dev-mode email] Verification code for ${email}: ${code}`);
     return false;
   }
-  await resendClient.emails.send({
+  const { error } = await resendClient.emails.send({
     from: process.env.EMAIL_FROM || "WIRRA <no-reply@wirra.co.ke>",
     to: email,
     subject: "Your WIRRA verification code",
@@ -46,6 +46,9 @@ async function deliverEmailCode(email: string, code: string): Promise<boolean> {
       <p style="color:#555">This code expires in ${CODE_TTL_MINUTES} minutes. If you didn't request this, you can ignore this email.</p>
     </div>`,
   });
+  if (error) {
+    throw new Error(`Resend send failed: ${error.message}`);
+  }
   return true;
 }
 
@@ -131,8 +134,17 @@ export async function issueVerificationCode(
   });
 
   const channel = purpose === "PHONE_VERIFY" || purpose === "PHONE_CHANGE" ? "whatsapp" : "email";
-  const delivered =
-    channel === "whatsapp" ? await deliverWhatsAppCode(target, code) : await deliverEmailCode(target, code);
+  let delivered: boolean;
+  try {
+    delivered = channel === "whatsapp" ? await deliverWhatsAppCode(target, code) : await deliverEmailCode(target, code);
+  } catch (error) {
+    // A configured provider rejecting or failing a send should never strand
+    // the user mid-signup — fall back to the on-page code (same as the
+    // "not configured" case) while logging loudly so the real cause gets
+    // noticed and fixed.
+    console.error(`Verification code delivery failed (${channel}, ${purpose}):`, error);
+    delivered = false;
+  }
 
   return delivered ? {} : { devCode: code };
 }
