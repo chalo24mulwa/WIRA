@@ -1,22 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MailCheck, MessageCircle } from "lucide-react";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type Channel = "EMAIL_VERIFY" | "PHONE_VERIFY";
 
-function readStashedDevEmailCode(userId: string): string | null {
-  if (typeof window === "undefined") return null;
+// Registration/application flows stash this key right before redirecting here,
+// since they already triggered a send server-side. Its presence (not just its
+// value) is what tells us a code has already gone out — a login redirect
+// never sets it, so without this check a user bounced here from /login would
+// land with no code ever sent and no way to know that.
+function readStashedDevEmailCode(userId: string): { alreadySent: boolean; code: string | null } {
+  if (typeof window === "undefined") return { alreadySent: false, code: null };
   try {
     const raw = sessionStorage.getItem(`wira_dev_codes_${userId}`);
-    if (!raw) return null;
+    if (raw === null) return { alreadySent: false, code: null };
     sessionStorage.removeItem(`wira_dev_codes_${userId}`);
     const parsed = JSON.parse(raw);
-    return parsed.devEmailCode ?? null;
+    return { alreadySent: true, code: parsed.devEmailCode ?? null };
   } catch {
-    return null;
+    return { alreadySent: false, code: null };
+  }
+}
+
+function hasAutoSent(userId: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return sessionStorage.getItem(`wira_verify_autosent_${userId}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markAutoSent(userId: string) {
+  try {
+    sessionStorage.setItem(`wira_verify_autosent_${userId}`, "1");
+  } catch {
+    // sessionStorage unavailable — worst case the user just uses "Resend code" manually
   }
 }
 
@@ -39,7 +61,8 @@ export function VerifyAccountForm({
   const safeRedirect = safeRedirectPath(redirect);
   const [channel, setChannel] = useState<Channel>("EMAIL_VERIFY");
   const [code, setCode] = useState("");
-  const [devEmailCode, setDevEmailCode] = useState<string | null>(() => readStashedDevEmailCode(userId));
+  const [stashed] = useState(() => readStashedDevEmailCode(userId));
+  const [devEmailCode, setDevEmailCode] = useState<string | null>(stashed.code);
   const [devPhoneCode, setDevPhoneCode] = useState<string | null>(null);
   const devCode = channel === "EMAIL_VERIFY" ? devEmailCode : devPhoneCode;
   const [error, setError] = useState("");
@@ -48,6 +71,34 @@ export function VerifyAccountForm({
   const [switchMessage, setSwitchMessage] = useState("");
   const [resending, setResending] = useState(false);
   const [resendMessage, setResendMessage] = useState("");
+
+  // A login redirect lands here with no code ever sent (only register/apply
+  // send one up front). Without this, the user just sees an empty code box
+  // with no indication anything was ever emailed.
+  useEffect(() => {
+    if (stashed.alreadySent || hasAutoSent(userId)) return;
+    markAutoSent(userId);
+    (async () => {
+      setResending(true);
+      try {
+        const res = await fetch("/api/auth/resend-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, purpose: "EMAIL_VERIFY" }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          setDevEmailCode(data.devCode ?? null);
+          setResendMessage(`A code has been sent to your email${email ? ` (${email})` : ""}.`);
+        }
+      } catch {
+        // Silent — the user can still use the visible "Resend code" button.
+      } finally {
+        setResending(false);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   async function switchChannel(target: Channel) {
     setSwitchMessage("");
