@@ -12,13 +12,17 @@ import {
   type GoogleOAuthState,
 } from "@/lib/google-auth";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { SITE_URL } from "@/lib/constants";
 
 function loginError(origin: string, code: string) {
   return NextResponse.redirect(new URL(`/login?googleError=${code}`, origin));
 }
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  // Same reverse-proxy quirk as the initiating route: request.url's origin
+  // is the internal bind address on Hostinger, not the public site.
+  const origin = SITE_URL;
   const code = searchParams.get("code");
   const returnedState = searchParams.get("state");
 
