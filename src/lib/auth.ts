@@ -1,9 +1,13 @@
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const SESSION_COOKIE = "wira_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7; // 7 days
+// Short-lived access token issued to native (NikoWirra) clients alongside a
+// revocable refresh token (see src/lib/mobile-auth.ts) — the website never
+// uses this, it keeps its 7-day cookie session untouched.
+const ACCESS_TOKEN_DURATION_SECONDS = 60 * 15; // 15 minutes
 
 function getSecretKey() {
   const secret = process.env.JWT_SECRET;
@@ -35,6 +39,16 @@ export async function createSessionToken(payload: SessionPayload) {
     .sign(getSecretKey());
 }
 
+export async function createAccessToken(payload: SessionPayload) {
+  return new SignJWT(payload)
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${ACCESS_TOKEN_DURATION_SECONDS}s`)
+    .sign(getSecretKey());
+}
+
+export { ACCESS_TOKEN_DURATION_SECONDS };
+
 export async function setSessionCookie(payload: SessionPayload) {
   const token = await createSessionToken(payload);
   const cookieStore = await cookies();
@@ -62,6 +76,18 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
+  // Native (NikoWirra) clients send an access token as a Bearer header
+  // instead of a cookie; checking it first lets every existing route that
+  // already calls getSession()/requireUser()/requireRole() etc. support
+  // native clients for free. Web requests never send this header, so their
+  // behavior is unchanged — they fall through to the cookie check below.
+  const headerStore = await headers();
+  const authHeader = headerStore.get("authorization");
+  if (authHeader?.startsWith("Bearer ")) {
+    const bearerPayload = await verifySessionToken(authHeader.slice(7));
+    if (bearerPayload) return bearerPayload;
+  }
+
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;

@@ -180,6 +180,24 @@ model User {
   suggestionsReviewed     ProfessionSuggestion[] @relation("SuggestionReviewer")
   referredAs              Referral?
   adminAuditLogs          AdminAuditLog[]        @relation("AuditLogAdmin")
+  refreshTokens           RefreshToken[]
+}
+
+// Backs the bearer-token auth path used by native (NikoWirra) clients.
+// The website keeps using its httpOnly cookie session untouched; this table
+// exists only so a native client's long-lived refresh token can be revoked
+// (plain session JWTs can't be revoked since they aren't DB-backed).
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  tokenHash  String    @unique
+  deviceInfo String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model VerificationToken {
