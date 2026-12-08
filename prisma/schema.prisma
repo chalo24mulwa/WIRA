@@ -181,6 +181,7 @@ model User {
   referredAs              Referral?
   adminAuditLogs          AdminAuditLog[]        @relation("AuditLogAdmin")
   refreshTokens           RefreshToken[]
+  deviceTokens            DeviceToken[]
 }
 
 // Backs the bearer-token auth path used by native (NikoWirra) clients.
@@ -196,6 +197,21 @@ model RefreshToken {
   expiresAt  DateTime
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// One row per device that has registered for push notifications (FCM).
+// A user can have several (phone + tablet); notify() fans out to all of
+// them. Nullable and additive — users with no row simply never get a push,
+// same as today.
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now())
 
   @@index([userId])
 }
