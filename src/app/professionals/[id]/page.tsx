@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { BadgeCheck, MapPin, Radius } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { StarRating } from "@/components/StarRating";
+import { StructuredData, breadcrumbList } from "@/components/StructuredData";
+import { SITE_URL } from "@/lib/constants";
 
 async function getProfile(id: string) {
   return prisma.professionalProfile.findUnique({
@@ -44,8 +46,38 @@ export default async function ProfessionalPublicPage({
   const profile = await getProfile(id);
   if (!profile) notFound();
 
+  const structuredData = [
+    breadcrumbList([
+      { name: "Find a Professional", url: `${SITE_URL}/search` },
+      { name: profile.user.name, url: `${SITE_URL}/professionals/${profile.id}` },
+    ]),
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: profile.user.name,
+      description: profile.bio ?? undefined,
+      image: profile.portfolioPhotos[0]?.url,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: profile.town || profile.county,
+        addressRegion: profile.county,
+        addressCountry: "KE",
+      },
+      ...(profile.ratingCount > 0
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: profile.ratingAvg,
+              reviewCount: profile.ratingCount,
+            },
+          }
+        : {}),
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      <StructuredData data={structuredData} />
       <div className="flex flex-col gap-6 rounded-2xl border border-black/5 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-navy/10 text-2xl font-bold text-navy">
@@ -133,7 +165,13 @@ export default async function ProfessionalPublicPage({
                     key={photo.id}
                     className="relative aspect-square overflow-hidden rounded-lg border border-black/5"
                   >
-                    <Image src={photo.url} alt={photo.caption ?? ""} fill className="object-cover" sizes="150px" />
+                    <Image
+                      src={photo.url}
+                      alt={photo.caption ?? `${profile.user.name} portfolio photo`}
+                      fill
+                      className="object-cover"
+                      sizes="150px"
+                    />
                   </div>
                 ))}
               </div>

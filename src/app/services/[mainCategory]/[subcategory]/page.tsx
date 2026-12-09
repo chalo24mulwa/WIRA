@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { getSubcategoryBySlug } from "@/lib/directory";
+import { StructuredData, breadcrumbList } from "@/components/StructuredData";
+import { SITE_URL } from "@/lib/constants";
 
 export async function generateMetadata({
   params,
@@ -29,6 +31,13 @@ export default async function SubcategoryPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <StructuredData
+        data={breadcrumbList([
+          { name: "Explore Services", url: `${SITE_URL}/services` },
+          { name: mainCategory.name, url: `${SITE_URL}/services/${mainCategory.slug}` },
+          { name: subcategory.name, url: `${SITE_URL}/services/${mainCategory.slug}/${subcategory.slug}` },
+        ])}
+      />
       <nav className="flex flex-wrap items-center gap-1.5 text-sm text-navy/50">
         <Link href="/services" className="hover:text-orange">
           Explore Services

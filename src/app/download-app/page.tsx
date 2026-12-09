@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Smartphone, Monitor, ShieldAlert, ShieldCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { SITE_URL } from "@/lib/constants";
+import { StructuredData, breadcrumbList } from "@/components/StructuredData";
 
 export const metadata: Metadata = {
   title: "Download WIRRA App — NikoWirra for Android & Windows",
@@ -40,8 +41,46 @@ export default async function DownloadAppPage() {
     prisma.appRelease.findFirst({ where: { platform: "WINDOWS", isPublished: true }, orderBy: { buildNumber: "desc" } }),
   ]);
 
+  const structuredData = [
+    breadcrumbList([
+      { name: "WIRRA", url: SITE_URL },
+      { name: "Download NikoWirra App", url: `${SITE_URL}/download-app` },
+    ]),
+    ...(android
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: "NikoWirra",
+            operatingSystem: "Android",
+            applicationCategory: "BusinessApplication",
+            softwareVersion: android.version,
+            fileSize: formatSize(android.fileSizeBytes),
+            downloadUrl: `${SITE_URL}/api/app-releases/download/${android.id}`,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "KES" },
+          },
+        ]
+      : []),
+    ...(windows
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            name: "NikoWirra",
+            operatingSystem: "Windows",
+            applicationCategory: "BusinessApplication",
+            softwareVersion: windows.version,
+            fileSize: formatSize(windows.fileSizeBytes),
+            downloadUrl: `${SITE_URL}/api/app-releases/download/${windows.id}`,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "KES" },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
+      <StructuredData data={structuredData} />
       <div className="text-center">
         <h1 className="text-3xl font-bold text-navy sm:text-4xl">Get the NikoWirra App</h1>
         <p className="mx-auto mt-3 max-w-2xl text-navy/70">
