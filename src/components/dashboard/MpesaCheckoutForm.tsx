@@ -15,8 +15,6 @@ type PlanPricing = {
   percentOff: number;
 };
 
-const STK_WAIT_MS = 3800;
-
 export function MpesaCheckoutForm({ plan }: { plan: Plan }) {
   const router = useRouter();
   const [phone, setPhone] = useState("");
@@ -29,8 +27,7 @@ export function MpesaCheckoutForm({ plan }: { plan: Plan }) {
   );
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<{ receiptNumber: string; amount: number } | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clientReferenceRef = useRef<string>("");
+  const cancelledRef = useRef(false);
 
   useEffect(() => {
     Promise.all([fetch("/api/subscription").then((r) => r.json()), fetch("/api/account").then((r) => r.json())])
@@ -43,39 +40,53 @@ export function MpesaCheckoutForm({ plan }: { plan: Plan }) {
       .finally(() => setLoading(false));
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      cancelledRef.current = true;
     };
   }, [plan]);
 
-  function sendStkPush() {
+  async function pollStkStatus(checkoutRequestId: string) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (cancelledRef.current) throw new Error("cancelled");
+      const res = await fetch(`/api/mpesa/status?checkoutRequestId=${encodeURIComponent(checkoutRequestId)}`);
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error ?? "Could not check payment status.");
+      if (result.status === "SUCCESS") return result;
+      if (result.status === "FAILED") throw new Error(result.resultDesc || "Payment was not completed.");
+    }
+    throw new Error("Payment timed out. If you completed it on your phone, refresh in a moment.");
+  }
+
+  async function sendStkPush() {
     setError("");
     if (!phone.trim()) {
       setError("Enter the M-Pesa number that should receive the payment prompt.");
       return;
     }
-    clientReferenceRef.current = crypto.randomUUID();
+    cancelledRef.current = false;
     setStage("awaiting-pin");
-    timerRef.current = setTimeout(async () => {
+    try {
+      const initRes = await fetch("/api/mpesa/stk-push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ purpose: "SUBSCRIPTION", plan, phone }),
+      });
+      const initResult = await initRes.json();
+      if (!initRes.ok) throw new Error(initResult.error ?? "Payment could not be started.");
+
       setStage("charging");
-      try {
-        const res = await fetch("/api/subscription/checkout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plan, phone, clientReference: clientReferenceRef.current }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Payment could not be completed.");
-        setReceipt({ receiptNumber: data.receiptNumber, amount: data.amount });
-        setStage("success");
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Payment could not be completed.");
-        setStage("error");
-      }
-    }, STK_WAIT_MS);
+      const result = await pollStkStatus(initResult.checkoutRequestId);
+      setReceipt({ receiptNumber: result.mpesaReceiptNumber, amount: result.amount });
+      setStage("success");
+    } catch (err) {
+      if (cancelledRef.current) return;
+      setError(err instanceof Error ? err.message : "Payment could not be completed.");
+      setStage("error");
+    }
   }
 
   function cancelPush() {
-    if (timerRef.current) clearTimeout(timerRef.current);
+    cancelledRef.current = true;
     setStage("idle");
   }
 

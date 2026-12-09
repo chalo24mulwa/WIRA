@@ -64,6 +64,17 @@ enum WalletTransactionStatus {
   FAILED
 }
 
+enum MpesaPurpose {
+  WALLET_TOPUP
+  SUBSCRIPTION
+}
+
+enum MpesaStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
 enum EmploymentType {
   CONTRACT
   PERMANENT
@@ -182,6 +193,7 @@ model User {
   adminAuditLogs          AdminAuditLog[]        @relation("AuditLogAdmin")
   refreshTokens           RefreshToken[]
   deviceTokens            DeviceToken[]
+  mpesaTransactions       MpesaTransaction[]
 }
 
 // Backs the bearer-token auth path used by native (NikoWirra) clients.
@@ -212,6 +224,31 @@ model DeviceToken {
   token     String   @unique
   platform  String
   createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Tracks one real Daraja STK Push attempt end-to-end. Created PENDING when we
+// initiate the push, then updated by the (unauthenticated, Safaricom-called)
+// /api/mpesa/callback route once the customer accepts/declines/times out on
+// their phone. `checkoutRequestId` is the idempotency key the callback uses,
+// since Safaricom can call back more than once for the same transaction.
+model MpesaTransaction {
+  id                 String       @id @default(cuid())
+  userId             String
+  user               User         @relation(fields: [userId], references: [id])
+  purpose            MpesaPurpose
+  plan               String?
+  amount             Int
+  phone              String
+  merchantRequestId  String
+  checkoutRequestId  String       @unique
+  status             MpesaStatus  @default(PENDING)
+  resultCode         Int?
+  resultDesc         String?
+  mpesaReceiptNumber String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
   @@index([userId])
 }

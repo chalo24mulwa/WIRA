@@ -18,8 +18,22 @@ export function FundingPrompt({
 }) {
   const shortfall = Math.max(requiredAmount - availableAmount, 0);
   const [amount, setAmount] = useState(String(shortfall));
+  const [phone, setPhone] = useState("");
   const [funding, setFunding] = useState(false);
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+
+  async function pollStkStatus(checkoutRequestId: string) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const res = await fetch(`/api/mpesa/status?checkoutRequestId=${encodeURIComponent(checkoutRequestId)}`);
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error ?? "Could not check payment status.");
+      if (result.status === "SUCCESS") return result;
+      if (result.status === "FAILED") throw new Error(result.resultDesc || "Payment was not completed.");
+    }
+    throw new Error("Payment timed out. If you completed it on your phone, refresh in a moment.");
+  }
 
   async function handleFund() {
     setError("");
@@ -28,19 +42,27 @@ export function FundingPrompt({
       setError("Enter a valid amount.");
       return;
     }
+    if (!phone.trim()) {
+      setError("Enter the M-Pesa number that should receive the payment prompt.");
+      return;
+    }
     setFunding(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      const res = await fetch("/api/wallet/fund", {
+      const initRes = await fetch("/api/mpesa/stk-push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: value, clientReference: crypto.randomUUID() }),
+        body: JSON.stringify({ purpose: "WALLET_TOPUP", amount: value, phone }),
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error ?? "Funding failed.");
+      const initResult = await initRes.json();
+      if (!initRes.ok) throw new Error(initResult.error ?? "Could not start the M-Pesa payment.");
+
+      setStatus(`Enter your M-Pesa PIN on ${phone} to complete the payment…`);
+      await pollStkStatus(initResult.checkoutRequestId);
+      setStatus("");
       await onFunded();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Funding failed.");
+      setStatus("");
     } finally {
       setFunding(false);
     }
@@ -84,6 +106,15 @@ export function FundingPrompt({
             className="w-32 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange"
           />
         </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-amber-900/70">M-Pesa phone number</label>
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="07xx xxx xxx"
+            className="w-40 rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange"
+          />
+        </div>
         <button
           onClick={handleFund}
           disabled={funding}
@@ -102,6 +133,7 @@ export function FundingPrompt({
           </button>
         )}
       </div>
+      {status && <p className="mt-2 text-sm text-amber-900">{status}</p>}
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
     </div>
   );

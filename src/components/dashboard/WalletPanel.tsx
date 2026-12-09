@@ -24,6 +24,18 @@ export function WalletPanel() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  async function pollStkStatus(checkoutRequestId: string) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const res = await fetch(`/api/mpesa/status?checkoutRequestId=${encodeURIComponent(checkoutRequestId)}`);
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error ?? "Could not check payment status.");
+      if (result.status === "SUCCESS") return result;
+      if (result.status === "FAILED") throw new Error(result.resultDesc || "Payment was not completed.");
+    }
+    throw new Error("Payment timed out. If you completed it on your phone, refresh in a moment.");
+  }
+
   async function handleFund(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -33,19 +45,23 @@ export function WalletPanel() {
       setError("Enter a valid amount.");
       return;
     }
+    if (!phone.trim()) {
+      setError("Enter the M-Pesa number that should receive the payment prompt.");
+      return;
+    }
     setFunding(true);
     setMessage("Sending STK push to your phone…");
     try {
-      // Simulated STK Push delay — real integration would wait on Safaricom's
-      // callback and only credit once that webhook verifies payment.
-      await new Promise((resolve) => setTimeout(resolve, 900));
-      const res = await fetch("/api/wallet/fund", {
+      const initRes = await fetch("/api/mpesa/stk-push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: value, clientReference: crypto.randomUUID() }),
+        body: JSON.stringify({ purpose: "WALLET_TOPUP", amount: value, phone }),
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error ?? "Funding failed.");
+      const initResult = await initRes.json();
+      if (!initRes.ok) throw new Error(initResult.error ?? "Could not start the M-Pesa payment.");
+
+      setMessage(`Enter your M-Pesa PIN on ${phone} to complete the KSh ${value.toLocaleString()} payment.`);
+      await pollStkStatus(initResult.checkoutRequestId);
       setMessage(`KSh ${value.toLocaleString()} added to your wallet.`);
       await mutate();
     } catch (err) {
@@ -91,8 +107,8 @@ export function WalletPanel() {
       >
         <h2 className="font-semibold text-navy">Fund your wallet</h2>
         <p className="mt-1 text-sm text-navy/60">
-          Prepared for M-Pesa STK Push — payments are verified before crediting. This
-          environment simulates that confirmation.
+          Sends a real M-Pesa STK push to your phone — your wallet is only credited once
+          Safaricom confirms the payment.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
