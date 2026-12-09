@@ -10,6 +10,7 @@ import {
   MapPin,
   Settings,
   ShieldCheck,
+  Smartphone,
   Users,
   Wallet,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const ADMIN_LINKS = [
   { href: "/admin/suggestions", label: "Suggestions", icon: Lightbulb },
   { href: "/admin/synonyms", label: "Search Synonyms", icon: Lightbulb },
   { href: "/admin/analytics", label: "Demand Analytics", icon: BarChart3 },
+  { href: "/admin/app-releases", label: "App Releases", icon: Smartphone },
   { href: "/admin/settings", label: "Pricing Settings", icon: Settings },
 ];
 

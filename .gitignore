@@ -45,6 +45,11 @@ yarn-error.log*
 /public/uploads/*
 !/public/uploads/.gitkeep
 
+# app releases (APK/MSIX binaries uploaded via admin) — the AppRelease table
+# is the source of truth for what's published, not git
+/public/app-releases/*
+!/public/app-releases/.gitkeep
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

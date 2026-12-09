@@ -153,6 +153,11 @@ enum SuggestionStatus {
   REJECTED
 }
 
+enum AppPlatform {
+  ANDROID
+  WINDOWS
+}
+
 model User {
   id                     String      @id @default(cuid())
   name                   String
@@ -194,6 +199,7 @@ model User {
   refreshTokens           RefreshToken[]
   deviceTokens            DeviceToken[]
   mpesaTransactions       MpesaTransaction[]
+  appReleasesPublished    AppRelease[]
 }
 
 // Backs the bearer-token auth path used by native (NikoWirra) clients.
@@ -251,6 +257,31 @@ model MpesaTransaction {
   updatedAt          DateTime     @updatedAt
 
   @@index([userId])
+}
+
+// A release of the NikoWirra Android/Windows app. The admin uploads a file
+// as a draft (isPublished: false) and explicitly publishes it; the public
+// download page and both apps' update-check only ever see the latest
+// published release per platform, ordered by buildNumber (not the display
+// version string, to keep "latest" comparisons unambiguous).
+model AppRelease {
+  id               String      @id @default(cuid())
+  platform         AppPlatform
+  version          String
+  buildNumber      Int
+  releaseNotes     String?
+  minRequirement   String?
+  fileName         String
+  storagePath      String
+  fileSizeBytes    Int
+  checksumSha256   String
+  isPublished      Boolean     @default(false)
+  publishedAt      DateTime?
+  createdByAdminId String
+  createdByAdmin   User        @relation(fields: [createdByAdminId], references: [id])
+  createdAt        DateTime    @default(now())
+
+  @@index([platform, isPublished, buildNumber])
 }
 
 model VerificationToken {
