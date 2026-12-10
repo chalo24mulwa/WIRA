@@ -95,7 +95,7 @@ export function ProfessionalCard({ pro }: { pro: ProfessionalCardData }) {
         ))}
       </div>
 
-      <StarRating rating={pro.ratingAvg} count={pro.ratingCount} />
+      <StarRating rating={pro.ratingAvg} count={pro.ratingCount} verified={pro.verified} />
     </Link>
   );
 }

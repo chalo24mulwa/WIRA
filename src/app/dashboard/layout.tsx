@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
 import {
   Bookmark,
   Briefcase,
@@ -12,6 +13,7 @@ import {
   Mail,
   Megaphone,
   MessageCircle,
+  Plus,
   Search,
   Settings,
   User,
@@ -133,9 +135,25 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         userName={session.name}
         roleLabel={ROLE_LABEL[session.role]?.[session.accountKind]}
         headerIcon={<HeaderIcon size={18} />}
+        switchTo={
+          session.role === "CUSTOMER" ? "PROFESSIONAL" : session.role === "PROFESSIONAL" ? "CUSTOMER" : undefined
+        }
       />
 
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        {session.role === "CUSTOMER" && (
+          <div className="mb-4 flex justify-end">
+            <Link
+              href="/dashboard/customer/requests/new"
+              className="flex items-center gap-1.5 rounded-full wira-gradient-cta px-4 py-2 text-sm font-semibold text-navy shadow-sm hover:opacity-90"
+            >
+              <Plus size={16} />
+              New Request
+            </Link>
+          </div>
+        )}
+        {children}
+      </div>
 
       {session.role === "PROFESSIONAL" && <IncomingRequestAlert />}
       {session.role === "CUSTOMER" && <QuotationPopupAlert />}

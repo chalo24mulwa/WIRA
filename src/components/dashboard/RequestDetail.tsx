@@ -9,7 +9,8 @@ import { StarRating } from "@/components/StarRating";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
-function priceLabel(amount: number, method: string) {
+function priceLabel(amount: number | null, method: string) {
+  if (method === "OPEN" || amount == null) return "Open to offers";
   return `KSh ${amount.toLocaleString()} / ${method === "PER_HOUR" ? "Hour" : "Job"}`;
 }
 
@@ -109,7 +110,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
           {request.quotations.map(
             (q: {
               id: string;
-              amount: number;
+              amount: number | null;
               pricingMethod: string;
               estimatedCompletion: string | null;
               message: string | null;
@@ -158,6 +159,7 @@ export function RequestDetail({ requestId }: { requestId: string }) {
                       <StarRating
                         rating={q.professional.ratingAvg}
                         count={q.professional.ratingCount}
+                        verified={q.professional.verified}
                       />
                       {q.estimatedCompletion && (
                         <p className="mt-1 text-xs text-navy/50">

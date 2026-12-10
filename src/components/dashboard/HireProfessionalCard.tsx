@@ -111,7 +111,7 @@ export function HireProfessionalCard({
         ))}
       </div>
 
-      <StarRating rating={pro.ratingAvg} count={pro.ratingCount} />
+      <StarRating rating={pro.ratingAvg} count={pro.ratingCount} verified={pro.verified} />
 
       <div className="flex items-center gap-2 border-t border-black/5 pt-3">
         <Link

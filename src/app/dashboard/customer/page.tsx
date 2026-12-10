@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrCreateWallet } from "@/lib/wallet";
-import { ClipboardList, MapPin, Plus, UserCheck, Wallet as WalletIcon } from "lucide-react";
+import { ClipboardList, MapPin, UserCheck, Wallet as WalletIcon } from "lucide-react";
 
 export default async function CustomerOverviewPage() {
   const session = await getSession();
@@ -28,17 +28,10 @@ export default async function CustomerOverviewPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-navy">
           {isCompany ? "Company Dashboard" : `Welcome, ${session?.name.split(" ")[0]}`}
         </h1>
-        <Link
-          href="/dashboard/customer/requests/new"
-          className="flex items-center gap-1.5 rounded-full wira-gradient-cta px-4 py-2 text-sm font-semibold text-navy shadow-sm hover:opacity-90"
-        >
-          <Plus size={16} />
-          New Request
-        </Link>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">

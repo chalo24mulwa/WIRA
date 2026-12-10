@@ -25,7 +25,7 @@ export function IncomingRequestAlert() {
   );
   const [quoting, setQuoting] = useState(false);
   const [amount, setAmount] = useState("");
-  const [pricingMethod, setPricingMethod] = useState<"PER_HOUR" | "PER_JOB">("PER_JOB");
+  const [pricingMethod, setPricingMethod] = useState<"PER_HOUR" | "PER_JOB" | "OPEN">("PER_JOB");
   const [estimatedCompletion, setEstimatedCompletion] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,9 +56,11 @@ export function IncomingRequestAlert() {
     }
   }
 
+  const isOpen = pricingMethod === "OPEN";
+
   async function handleAccept() {
     setError("");
-    if (!amount || Number(amount) <= 0) {
+    if (!isOpen && (!amount || Number(amount) <= 0)) {
       setError("Enter the amount you'd charge for this job.");
       return;
     }
@@ -67,7 +69,12 @@ export function IncomingRequestAlert() {
       const res = await fetch(`/api/requests/${request!.id}/quotations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(amount), pricingMethod, estimatedCompletion, message }),
+        body: JSON.stringify({
+          amount: isOpen ? undefined : Number(amount),
+          pricingMethod,
+          estimatedCompletion,
+          message,
+        }),
       });
       const result = await res.json();
       if (!res.ok) {
@@ -121,28 +128,31 @@ export function IncomingRequestAlert() {
         {quoting ? (
           <div className="mt-4 space-y-2">
             <div className="flex items-end gap-2">
-              <div className="flex-1">
-                <label className="mb-1 block text-xs font-medium text-navy/70">
-                  Your price (KSh)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  autoFocus
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
-                />
-              </div>
+              {!isOpen && (
+                <div className="flex-1">
+                  <label className="mb-1 block text-xs font-medium text-navy/70">
+                    Your price (KSh)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    autoFocus
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
+                  />
+                </div>
+              )}
               <div>
                 <label className="mb-1 block text-xs font-medium text-navy/70">Pricing</label>
                 <select
                   value={pricingMethod}
-                  onChange={(e) => setPricingMethod(e.target.value as "PER_HOUR" | "PER_JOB")}
+                  onChange={(e) => setPricingMethod(e.target.value as "PER_HOUR" | "PER_JOB" | "OPEN")}
                   className="rounded-lg border border-black/10 px-2 py-2 text-sm outline-none focus:border-orange"
                 >
                   <option value="PER_JOB">Per job</option>
                   <option value="PER_HOUR">Per hour</option>
+                  <option value="OPEN">Open (negotiate later)</option>
                 </select>
               </div>
             </div>

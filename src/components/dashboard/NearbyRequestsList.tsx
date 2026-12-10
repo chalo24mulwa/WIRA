@@ -30,15 +30,16 @@ function BudgetHint({ amount, method }: { amount: number | null; method: string 
 
 function QuoteForm({ requestId, onDone }: { requestId: string; onDone: () => void }) {
   const [amount, setAmount] = useState("");
-  const [pricingMethod, setPricingMethod] = useState<"PER_HOUR" | "PER_JOB">("PER_JOB");
+  const [pricingMethod, setPricingMethod] = useState<"PER_HOUR" | "PER_JOB" | "OPEN">("PER_JOB");
   const [estimatedCompletion, setEstimatedCompletion] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const isOpen = pricingMethod === "OPEN";
 
   async function submit() {
     setError("");
-    if (!amount || Number(amount) <= 0) {
+    if (!isOpen && (!amount || Number(amount) <= 0)) {
       setError("Enter a valid amount.");
       return;
     }
@@ -47,7 +48,12 @@ function QuoteForm({ requestId, onDone }: { requestId: string; onDone: () => voi
       const res = await fetch(`/api/requests/${requestId}/quotations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(amount), pricingMethod, estimatedCompletion, message }),
+        body: JSON.stringify({
+          amount: isOpen ? undefined : Number(amount),
+          pricingMethod,
+          estimatedCompletion,
+          message,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not submit quotation.");
@@ -62,25 +68,28 @@ function QuoteForm({ requestId, onDone }: { requestId: string; onDone: () => voi
   return (
     <div className="mt-3 space-y-2 rounded-xl bg-navy/[0.03] p-3">
       <div className="flex flex-wrap items-end gap-2">
-        <div>
-          <label className="mb-1 block text-xs font-medium text-navy/70">Amount (KSh)</label>
-          <input
-            type="number"
-            min={1}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="w-32 rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
-          />
-        </div>
+        {!isOpen && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-navy/70">Amount (KSh)</label>
+            <input
+              type="number"
+              min={1}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-32 rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
+            />
+          </div>
+        )}
         <div>
           <label className="mb-1 block text-xs font-medium text-navy/70">Pricing</label>
           <select
             value={pricingMethod}
-            onChange={(e) => setPricingMethod(e.target.value as "PER_HOUR" | "PER_JOB")}
+            onChange={(e) => setPricingMethod(e.target.value as "PER_HOUR" | "PER_JOB" | "OPEN")}
             className="rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
           >
             <option value="PER_JOB">Per job</option>
             <option value="PER_HOUR">Per hour</option>
+            <option value="OPEN">Open (negotiate price later)</option>
           </select>
         </div>
         <div className="min-w-[160px] flex-1">

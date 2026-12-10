@@ -38,7 +38,7 @@ export async function POST(
       data: {
         requestId: id,
         professionalId: profile.id,
-        amount: parsed.data.amount,
+        amount: parsed.data.pricingMethod === "OPEN" ? null : parsed.data.amount,
         pricingMethod: parsed.data.pricingMethod,
         estimatedCompletion: parsed.data.estimatedCompletion || null,
         message: parsed.data.message || null,
@@ -50,9 +50,11 @@ export async function POST(
     }
 
     const priceLabel =
-      parsed.data.pricingMethod === "PER_HOUR"
-        ? `KSh ${parsed.data.amount.toLocaleString()} / Hour`
-        : `KSh ${parsed.data.amount.toLocaleString()} / Job`;
+      parsed.data.pricingMethod === "OPEN"
+        ? "an open quote (price to be discussed)"
+        : parsed.data.pricingMethod === "PER_HOUR"
+        ? `KSh ${parsed.data.amount!.toLocaleString()} / Hour`
+        : `KSh ${parsed.data.amount!.toLocaleString()} / Job`;
     await notify(
       serviceRequest.customerId,
       "New quotation received",

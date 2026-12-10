@@ -91,12 +91,17 @@ export const serviceRequestSchema = z.object({
   budgetMethod: z.enum(["PER_HOUR", "PER_JOB"]).optional(),
 });
 
-export const quotationSchema = z.object({
-  amount: z.number().positive("Enter a valid amount"),
-  pricingMethod: z.enum(["PER_HOUR", "PER_JOB"]),
-  estimatedCompletion: z.string().max(200).optional().or(z.literal("")),
-  message: z.string().max(1000).optional().or(z.literal("")),
-});
+export const quotationSchema = z
+  .object({
+    amount: z.number().positive("Enter a valid amount").optional(),
+    pricingMethod: z.enum(["PER_HOUR", "PER_JOB", "OPEN"]),
+    estimatedCompletion: z.string().max(200).optional().or(z.literal("")),
+    message: z.string().max(1000).optional().or(z.literal("")),
+  })
+  .refine((data) => data.pricingMethod === "OPEN" || typeof data.amount === "number", {
+    message: "Enter a valid amount",
+    path: ["amount"],
+  });
 
 export const serviceAreaSchema = z.object({
   countyId: z.string().min(1),

@@ -52,7 +52,7 @@ export function ProfessionalBookingsList() {
             description: string;
             customer: { name: string; phone: string | null; email: string | null };
           };
-          quotation: { amount: number; pricingMethod: string };
+          quotation: { amount: number | null; pricingMethod: string };
         }) => {
           const action = NEXT_ACTION[b.status];
           return (
@@ -84,8 +84,11 @@ export function ProfessionalBookingsList() {
                     {b.status.replace("_", " ")}
                   </span>
                   <p className="mt-1 text-sm font-bold text-navy">
-                    KSh {b.quotation.amount.toLocaleString()}
-                    {b.quotation.pricingMethod === "PER_HOUR" ? " / hr" : ""}
+                    {b.quotation.pricingMethod === "OPEN" || b.quotation.amount == null
+                      ? "Open quote"
+                      : `KSh ${b.quotation.amount.toLocaleString()}${
+                          b.quotation.pricingMethod === "PER_HOUR" ? " / hr" : ""
+                        }`}
                   </p>
                 </div>
               </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Repeat, X } from "lucide-react";
 
 export type DashboardNavItem = {
   href: string;
@@ -22,19 +22,62 @@ export function DashboardNav({
   userName,
   roleLabel,
   headerIcon,
+  switchTo,
 }: {
   items: DashboardNavItem[];
   userName: string;
   roleLabel: string | undefined;
   headerIcon: ReactNode;
+  /** When the account is a Customer or Professional, the other mode it can switch to. Omitted for Admin/Affiliate accounts. */
+  switchTo?: "CUSTOMER" | "PROFESSIONAL";
 }) {
   const [open, setOpen] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState("");
   const pathname = usePathname();
 
   // Close the mobile panel automatically whenever navigation completes.
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  async function handleSwitch() {
+    if (!switchTo || switching) return;
+    setSwitching(true);
+    setSwitchError("");
+    try {
+      const res = await fetch("/api/account/switch-role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: switchTo }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not switch account mode.");
+      window.location.href = switchTo === "PROFESSIONAL" ? "/dashboard/professional" : "/dashboard/customer";
+    } catch (err) {
+      setSwitchError(err instanceof Error ? err.message : "Could not switch account mode.");
+      setSwitching(false);
+    }
+  }
+
+  const switchButton = switchTo && (
+    <div className="border-t border-black/5 px-2 pt-3">
+      <button
+        type="button"
+        onClick={handleSwitch}
+        disabled={switching}
+        className="flex w-full items-center gap-2 rounded-lg border border-orange/30 px-3 py-2 text-sm font-semibold text-orange hover:bg-orange/5 disabled:opacity-60"
+      >
+        <Repeat size={15} />
+        {switching
+          ? "Switching…"
+          : switchTo === "PROFESSIONAL"
+          ? "Switch to Worker account"
+          : "Switch to Employer account"}
+      </button>
+      {switchError && <p className="mt-1.5 text-xs text-red-600">{switchError}</p>}
+    </div>
+  );
 
   const identity = (
     <div className="flex items-center gap-2 px-2 pb-3">
@@ -100,6 +143,7 @@ export function DashboardNav({
               </div>
               {identity}
               <div className="flex-1 overflow-y-auto">{navLinks}</div>
+              {switchButton}
             </div>
           </div>
         )}
@@ -110,6 +154,7 @@ export function DashboardNav({
         <div className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
           {identity}
           {navLinks}
+          {switchButton}
         </div>
       </aside>
     </>

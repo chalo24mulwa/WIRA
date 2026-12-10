@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import useSWR from "swr";
-import { Mail, Phone, Star } from "lucide-react";
+import { Mail, Phone, Star, UserCircle } from "lucide-react";
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -89,7 +90,7 @@ export function CustomerBookingsList() {
           id: string;
           status: string;
           request: { category: { name: string } };
-          professional: { user: { name: string; phone: string | null; email: string | null } };
+          professional: { id: string; user: { name: string; phone: string | null; email: string | null } };
           review: { rating: number } | null;
         }) => (
           <div key={b.id} className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm">
@@ -119,6 +120,13 @@ export function CustomerBookingsList() {
                 )}
               </div>
             )}
+
+            <Link
+              href={`/professionals/${b.professional.id}`}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-orange hover:underline"
+            >
+              <UserCircle size={12} /> View profile & qualifications
+            </Link>
 
             {b.status === "COMPLETED" && !b.review && (
               <>

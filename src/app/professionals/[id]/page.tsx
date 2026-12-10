@@ -94,7 +94,7 @@ export default async function ProfessionalPublicPage({
               {profile.county}
             </p>
             <div className="mt-1">
-              <StarRating rating={profile.ratingAvg} count={profile.ratingCount} />
+              <StarRating rating={profile.ratingAvg} count={profile.ratingCount} verified={profile.verified} />
             </div>
           </div>
         </div>

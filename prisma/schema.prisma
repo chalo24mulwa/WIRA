@@ -99,6 +99,7 @@ enum HiringRecipientStatus {
 enum PricingMethod {
   PER_HOUR
   PER_JOB
+  OPEN
 }
 
 enum VerificationPurpose {
@@ -764,7 +765,7 @@ model Quotation {
   request             ServiceRequest      @relation(fields: [requestId], references: [id])
   professionalId      String
   professional        ProfessionalProfile @relation(fields: [professionalId], references: [id])
-  amount              Float
+  amount              Float?
   pricingMethod       PricingMethod       @default(PER_JOB)
   estimatedCompletion String?
   message             String?

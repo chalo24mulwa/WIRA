@@ -14,8 +14,8 @@ const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 type PopupQuotation = {
   id: string;
-  amount: number;
-  pricingMethod: "PER_HOUR" | "PER_JOB";
+  amount: number | null;
+  pricingMethod: "PER_HOUR" | "PER_JOB" | "OPEN";
   request: { id: string; category: { name: string } };
   professional: { user: { name: string } };
 };
@@ -96,7 +96,9 @@ export function QuotationPopupAlert() {
             request.
           </p>
           <p className="mt-1.5 text-lg font-bold text-navy">
-            KSh {q.amount.toLocaleString()} / {q.pricingMethod === "PER_HOUR" ? "Hour" : "Job"}
+            {q.pricingMethod === "OPEN" || q.amount == null
+              ? "Open to offers"
+              : `KSh ${q.amount.toLocaleString()} / ${q.pricingMethod === "PER_HOUR" ? "Hour" : "Job"}`}
           </p>
 
           <Link
