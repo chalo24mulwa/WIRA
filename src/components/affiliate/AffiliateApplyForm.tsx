@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Building2, User } from "lucide-react";
 import { KENYA_COUNTY_NAMES } from "@/lib/kenya-locations";
 import { PasswordInput } from "@/components/PasswordInput";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 type AccountKind = "INDIVIDUAL" | "COMPANY";
 
@@ -26,6 +27,10 @@ export function AffiliateApplyForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (!county) {
+      setError("Select your county.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/affiliates/apply", {
@@ -176,19 +181,12 @@ export function AffiliateApplyForm() {
 
         <div>
           <label className="mb-1 block text-sm font-medium text-navy">County</label>
-          <select
-            required
+          <SearchableSelect
             value={county}
-            onChange={(e) => setCounty(e.target.value)}
-            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-          >
-            <option value="">Select your county</option>
-            {KENYA_COUNTY_NAMES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            onChange={setCounty}
+            options={KENYA_COUNTY_NAMES.map((c) => ({ id: c, label: c }))}
+            placeholder="Select your county"
+          />
         </div>
 
         <div>

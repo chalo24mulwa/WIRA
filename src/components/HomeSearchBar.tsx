@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LocateFixed, Search } from "lucide-react";
 import { KENYA_COUNTY_NAMES } from "@/lib/kenya-locations";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 type Category = { id: string; name: string };
 
@@ -58,31 +59,23 @@ export function HomeSearchBar({ categories }: { categories: Category[] }) {
         }}
         className="flex flex-col gap-3 sm:flex-row"
       >
-        <select
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="flex-1 rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-navy outline-none focus:border-orange"
-        >
-          <option value="">Any service category</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        <div className="flex-1">
+          <SearchableSelect
+            value={categoryId}
+            onChange={setCategoryId}
+            options={categories.map((c) => ({ id: c.id, label: c.name }))}
+            placeholder="Any service category"
+          />
+        </div>
 
-        <select
-          value={county}
-          onChange={(e) => setCounty(e.target.value)}
-          className="flex-1 rounded-xl border border-black/10 bg-white px-4 py-3 text-sm text-navy outline-none focus:border-orange"
-        >
-          <option value="">Any location</option>
-          {KENYA_COUNTY_NAMES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className="flex-1">
+          <SearchableSelect
+            value={county}
+            onChange={setCounty}
+            options={KENYA_COUNTY_NAMES.map((c) => ({ id: c, label: c }))}
+            placeholder="Any location"
+          />
+        </div>
 
         <button
           type="submit"

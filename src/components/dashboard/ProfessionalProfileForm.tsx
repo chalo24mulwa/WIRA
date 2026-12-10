@@ -9,6 +9,7 @@ import {
   type CascadeCounty,
   type LocationCascadeValue,
 } from "@/components/LocationCascadeSelect";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 type Skill = { id: string; name: string };
 type Profession = { id: string; name: string; specializations: Skill[] };
@@ -581,33 +582,24 @@ export function ProfessionalProfileForm({
               </div>
 
               {suggestType === "SKILL" ? (
-                <select
-                  required
+                <SearchableSelect
                   value={suggestProfessionId}
-                  onChange={(e) => setSuggestProfessionId(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
-                >
-                  <option value="">Select the profession this skill belongs under…</option>
-                  {allProfessions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.mainName} / {p.subName} / {p.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSuggestProfessionId}
+                  options={allProfessions.map((p) => ({
+                    id: p.id,
+                    label: `${p.mainName} / ${p.subName} / ${p.name}`,
+                  }))}
+                  placeholder="Select the profession this skill belongs under…"
+                  size="sm"
+                />
               ) : (
-                <select
-                  required
+                <SearchableSelect
                   value={suggestSubcategoryId}
-                  onChange={(e) => setSuggestSubcategoryId(e.target.value)}
-                  className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm outline-none focus:border-orange"
-                >
-                  <option value="">Select the subcategory this profession belongs under…</option>
-                  {allSubcategories.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.mainName} / {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSuggestSubcategoryId}
+                  options={allSubcategories.map((s) => ({ id: s.id, label: `${s.mainName} / ${s.name}` }))}
+                  placeholder="Select the subcategory this profession belongs under…"
+                  size="sm"
+                />
               )}
 
               <input

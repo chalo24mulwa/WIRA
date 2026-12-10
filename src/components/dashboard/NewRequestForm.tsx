@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LocateFixed } from "lucide-react";
 import { LocationCascadeSelect, type CascadeCounty, type LocationCascadeValue } from "@/components/LocationCascadeSelect";
+import { SearchableSelect } from "@/components/SearchableSelect";
 import { FileUploader } from "@/components/FileUploader";
 
 type Category = { id: string; name: string };
@@ -45,6 +46,10 @@ export function NewRequestForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (!categoryId) {
+      setError("Select a service category.");
+      return;
+    }
     if (!location.countyId || !location.constituencyId) {
       setError("Select your county and constituency.");
       return;
@@ -86,19 +91,12 @@ export function NewRequestForm({
     >
       <div>
         <label className="mb-1 block text-sm font-medium text-navy">Service category</label>
-        <select
-          required
+        <SearchableSelect
           value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-        >
-          <option value="">Select a category</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+          onChange={setCategoryId}
+          options={categories.map((c) => ({ id: c.id, label: c.name }))}
+          placeholder="Search for a profession…"
+        />
       </div>
 
       <div>

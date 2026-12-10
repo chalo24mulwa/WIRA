@@ -17,7 +17,7 @@ export function Footer() {
               <Mail size={15} className="text-gold" /> support@wirra.co.ke
             </p>
             <p className="flex items-center gap-2">
-              <Phone size={15} className="text-gold" /> +254 700 000 000
+              <Phone size={15} className="text-gold" /> +254 19838935
             </p>
             <p className="flex items-center gap-2">
               <MapPin size={15} className="text-gold" /> Nairobi, Kenya

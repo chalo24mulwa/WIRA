@@ -12,7 +12,7 @@ export default function ContactPage() {
           <Mail size={16} className="text-orange" /> support@wirra.co.ke
         </p>
         <p className="flex items-center gap-2">
-          <Phone size={16} className="text-orange" /> +254 700 000 000
+          <Phone size={16} className="text-orange" /> +254 19838935
         </p>
         <p className="flex items-center gap-2">
           <MapPin size={16} className="text-orange" /> Nairobi, Kenya

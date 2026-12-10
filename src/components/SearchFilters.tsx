@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LocateFixed, Search, SlidersHorizontal } from "lucide-react";
 import { KENYA_COUNTY_NAMES } from "@/lib/kenya-locations";
+import { SearchableSelect } from "@/components/SearchableSelect";
 
 type Specialization = { id: string; name: string };
 type Category = { id: string; name: string; specializations: Specialization[] };
@@ -106,30 +107,22 @@ export function SearchFilters({
           placeholder="Search by name or skill…"
           className="flex-1 rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
         />
-        <select
-          value={categoryId}
-          onChange={(e) => handleCategoryChange(e.target.value)}
-          className="rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-        >
-          <option value="">Any category</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={county}
-          onChange={(e) => setCounty(e.target.value)}
-          className="rounded-xl border border-black/10 px-4 py-2.5 text-sm outline-none focus:border-orange"
-        >
-          <option value="">Any location</option>
-          {KENYA_COUNTY_NAMES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className="sm:w-56">
+          <SearchableSelect
+            value={categoryId}
+            onChange={handleCategoryChange}
+            options={categories.map((c) => ({ id: c.id, label: c.name }))}
+            placeholder="Any category"
+          />
+        </div>
+        <div className="sm:w-48">
+          <SearchableSelect
+            value={county}
+            onChange={setCounty}
+            options={KENYA_COUNTY_NAMES.map((c) => ({ id: c, label: c }))}
+            placeholder="Any location"
+          />
+        </div>
         <button
           onClick={() => applyFilters()}
           className="flex items-center justify-center gap-2 rounded-xl wira-gradient-cta px-5 py-2.5 text-sm font-semibold text-navy hover:opacity-90"
