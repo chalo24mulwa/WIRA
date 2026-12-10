@@ -60,18 +60,37 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/register"
-                className="rounded-full wira-gradient-cta px-6 py-3 text-sm font-semibold text-navy shadow-lg hover:opacity-90 transition-opacity"
-              >
-                Register
-              </Link>
-              <Link
-                href="/login"
-                className="rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-              >
-                Login
-              </Link>
+              {session ? (
+                <Link
+                  href={
+                    session.role === "ADMIN"
+                      ? "/admin"
+                      : session.role === "PROFESSIONAL"
+                      ? "/dashboard/professional"
+                      : session.role === "AFFILIATE"
+                      ? "/dashboard/affiliate"
+                      : "/dashboard/customer"
+                  }
+                  className="rounded-full wira-gradient-cta px-6 py-3 text-sm font-semibold text-navy shadow-lg hover:opacity-90 transition-opacity"
+                >
+                  Go to Dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/register"
+                    className="rounded-full wira-gradient-cta px-6 py-3 text-sm font-semibold text-navy shadow-lg hover:opacity-90 transition-opacity"
+                  >
+                    Register
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+                  >
+                    Login
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
