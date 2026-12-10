@@ -3,7 +3,12 @@ import bcrypt from "bcryptjs";
 import { cookies, headers } from "next/headers";
 
 const SESSION_COOKIE = "wira_session";
-const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7; // 7 days
+// Base lifetime of a freshly-issued cookie. Paired with the sliding renewal
+// in src/middleware.ts (which re-signs this cookie on active use), an
+// account that's used at least once every 30 days effectively never gets
+// signed out — matching the mobile app's 30-day rolling refresh token and
+// how Facebook/Instagram/TikTok keep active sessions alive indefinitely.
+const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30; // 30 days
 // Short-lived access token issued to native (NikoWirra) clients alongside a
 // revocable refresh token (see src/lib/mobile-auth.ts) — the website never
 // uses this, it keeps its 7-day cookie session untouched.
@@ -70,6 +75,21 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
     return payload as unknown as SessionPayload;
+  } catch {
+    return null;
+  }
+}
+
+/** Same as verifySessionToken, but also exposes the standard `iat` claim —
+ * used by the middleware's sliding-session renewal to decide how old the
+ * current cookie is, without changing verifySessionToken's widely-used
+ * return shape. */
+export async function verifySessionTokenWithIat(
+  token: string,
+): Promise<(SessionPayload & { iat: number }) | null> {
+  try {
+    const { payload } = await jwtVerify(token, getSecretKey());
+    return payload as unknown as SessionPayload & { iat: number };
   } catch {
     return null;
   }
