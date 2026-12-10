@@ -1,17 +1,17 @@
 import Script from "next/script";
 
-const PROPERTY_ID = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID;
-const WIDGET_ID = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID;
+// WIRRA's own Tawk.to property (separate from the account's other
+// properties, e.g. Nuru Markets). Not a secret — it only identifies which
+// widget to load. Same values back the apps' chat button (see
+// lib/core/tawk_config.dart in the nikowirra-app repo).
+const PROPERTY_ID = "6b1a5f790e170c43ec9d2a49";
+const WIDGET_ID = "1k9fg9t80";
 
 /**
  * Tawk.to live chat — floats bottom-right on every page by default (that
- * positioning is controlled from the Tawk.to dashboard, not here). Renders
- * nothing if the env vars aren't set, so a missing config never breaks the
- * site. The same property/widget ID should back the apps' chat button
- * (see lib/core/tawk_config.dart in the nikowirra-app repo).
+ * positioning is controlled from the Tawk.to dashboard, not here).
  */
 export function TawkWidget() {
-  if (!PROPERTY_ID || !WIDGET_ID) return null;
   return (
     <Script id="tawk-to" strategy="afterInteractive">
       {`
