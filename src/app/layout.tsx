@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { GetAppButton } from "@/components/GetAppButton";
+import { TawkWidget } from "@/components/TawkWidget";
 import { StructuredData, organizationSchema, websiteSchema } from "@/components/StructuredData";
 import { SITE_URL } from "@/lib/constants";
 
@@ -99,6 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <Footer />
         <GetAppButton />
+        <TawkWidget />
       </body>
     </html>
   );
